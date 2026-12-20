@@ -1,0 +1,80 @@
+appId: com.ewallpaper.app
+productName: Wallwhisper
+directories:
+  output: dist_electron
+  buildResources: public
+files:
+  - out/**/*
+  - package.json
+  # ── 体积优化：以下素材不随安装包发布 ──
+  # 1) 未被引用、仅作素材留存的 Dock 图标 / ICO 图标集（`image/` 的图片壁纸
+  #    与 5 段未注册视频已于 2026-12-13 从仓库物理删除，不再需要排除规则）
+  - '!out/renderer/Dock PNGS/**/*'
+  - '!out/renderer/ICO/**/*'
+  # 2) 4K 视频壁纸（约 91MB）改为按需下载：安装包只带清单，
+  #    视频本体在用户首次选中时由主进程下载到 userData/wallpapers/。
+  #    清单见 src/utils/videoAssets.js（public/video-assets.json 为其构建产物，
+  #    随包分发便于排查线上资源是否齐全）。
+  #    缩略图 .jpg 仍随包分发（每张几百 KB），设置页照常显示。
+  #    只排除 mp4 视频本体与未被引用的 png 海报。
+  - '!out/renderer/video/*.mp4'
+  - '!out/renderer/video/*.png'
+  # 6) sourcemap
+  - '!**/*.map'
+  # 7) node_modules 里的大块头：three 只被 glass 布局使用且已由 Vite 打进
+  #    out/renderer/assets/deskGlass-*.js 独立 chunk，运行时不再 require 源码。
+  #    core-js 的 full/stable/es/actual/features/stage/web/proposals 是同一批 polyfill
+  #    的重复副本（各一份），实际只用 modules + internals，排除其余可省约 4MB。
+  #    注意：core-js 必须保留（babel 注入的 use. 引用会 require 它）。
+  - '!node_modules/three/build/three.module.js'
+  - '!node_modules/three/examples/**/*'
+  - '!node_modules/three/src/**/*'
+  - '!node_modules/core-js/full/**/*'
+  - '!node_modules/core-js/stable/**/*'
+  - '!node_modules/core-js/es/**/*'
+  - '!node_modules/core-js/actual/**/*'
+  - '!node_modules/core-js/features/**/*'
+  - '!node_modules/core-js/stage/**/*'
+  - '!node_modules/core-js/web/**/*'
+  - '!node_modules/core-js/proposals/**/*'
+# 壁纸文件需要能被「删除背景」功能移除，asar 内只读，因此把壁纸资源解包到
+# app.asar.unpacked（主进程 wallpaperWritablePath 会映射到该目录）。
+asarUnpack:
+  - out/renderer/*.html
+  - out/renderer/*-thumb.png
+  - out/renderer/html/**/*
+# 把壁纸 helper（含精简后的 Python 运行时 runtime/）一起打包进 resources，
+# 使打包后的程序无需在用户机器上安装 Python 或编译器即可运行 .py 版 helper。
+# 只发布运行所需文件，C++ 源码 / 构建脚本 / 缓存不进包。
+extraResources:
+  - from: wallpaper-helper
+    to: wallpaper-helper
+    filter:
+      - '**/*'
+      - '!**/__pycache__/**'
+      - '!**/*.pyc'
+      - '!**/*.cpp'
+      - '!**/*.h'
+      - '!build.bat'
+      - '!CMakeLists.txt'
+win:
+  icon: public/512x512.png
+  # 只保留中英文语言包：Electron 默认带 55 个 .pak（约 49MB），
+  # 应用本身只提供 zh-CN / en-US 两种界面，其余语言用不到。
+  electronLanguages:
+    - zh-CN
+    - en-US
+  # 注意：务必用 asInvoker，不要用 highestAvailable / requireAdministrator。
+  # 轻体验要把渲染窗口挂到桌面背景层（WorkerW），该操作本身是普通用户权限即可完成；
+  # 若程序被提权运行（高于 Explorer 的完整性级别），Windows 的 UIPI 会直接拒绝
+  # SetParent 跨完整性级别调用，导致挂载失败——表现为窗口仍是全屏顶层窗口，
+  # 把桌面图标和底部任务栏都盖住。
+  requestedExecutionLevel: asInvoker
+
+# ── 自动更新 ──
+# 用通用 provider：更新包（yml + 安装包 + blockmap）放到自己的 HTTP 目录即可，
+# electron-updater 会按 standard.yml 里的信息比对版本并增量下载。
+# 把 url 换成你的实际发布地址；开发态不走更新（autoUpdate.js 里已按 isPackaged 拦截）。
+publish:
+  - provider: generic
+    url: https://updates.wallwhisper.app/win

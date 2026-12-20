@@ -1,0 +1,83 @@
+{
+  "baseUrl": "https://assets.wallwhisper.app/wallpapers/v1/",
+  "generatedAt": "2026-11-29T12:02:47.045Z",
+  "assets": [
+    {
+      "id": "beru",
+      "name": "Beru-Solo-Levelling",
+      "file": "Beru-Solo-Levelling.mp4",
+      "size": 7333060,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Beru-Solo-Levelling.mp4"
+    },
+    {
+      "id": "breeze",
+      "name": "Breeze Tree",
+      "file": "Breeze Tree.mp4",
+      "size": 4525246,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Breeze%20Tree.mp4"
+    },
+    {
+      "id": "butterfly",
+      "name": "Butterfly",
+      "file": "Butterfly.mp4",
+      "size": 28885219,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Butterfly.mp4"
+    },
+    {
+      "id": "crosswalk",
+      "name": "Crosswalk Rain",
+      "file": "Crosswalk Rain.mp4",
+      "size": 11962184,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Crosswalk%20Rain.mp4"
+    },
+    {
+      "id": "devil",
+      "name": "Devil-May-Cry-V-Wings",
+      "file": "Devil-May-Cry-V-Wings.mp4",
+      "size": 4343972,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Devil-May-Cry-V-Wings.mp4"
+    },
+    {
+      "id": "dino",
+      "name": "DINO - Ruined City_Animated",
+      "file": "DINO - Ruined City_Animated.mp4",
+      "size": 10376159,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/DINO%20-%20Ruined%20City_Animated.mp4"
+    },
+    {
+      "id": "fantasy",
+      "name": "Fantasy Nature",
+      "file": "Fantasy Nature.mp4",
+      "size": 5960521,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Fantasy%20Nature.mp4"
+    },
+    {
+      "id": "stars",
+      "name": "Landscape-Rising-Stars-4K",
+      "file": "Landscape-Rising-Stars-4K.mp4",
+      "size": 4273792,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Landscape-Rising-Stars-4K.mp4"
+    },
+    {
+      "id": "cherry",
+      "name": "Lone Cherry Blossom",
+      "file": "Lone Cherry Blossom.mp4",
+      "size": 5226388,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Lone%20Cherry%20Blossom.mp4"
+    },
+    {
+      "id": "petals",
+      "name": "Petals On Road",
+      "file": "Petals On Road.mp4",
+      "size": 5618087,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Petals%20On%20Road.mp4"
+    },
+    {
+      "id": "portal",
+      "name": "Portal-Tree-4K",
+      "file": "Portal-Tree-4K.mp4",
+      "size": 7368577,
+      "url": "https://assets.wallwhisper.app/wallpapers/v1/Portal-Tree-4K.mp4"
+    }
+  ]
+}

@@ -1,0 +1,469 @@
+/*!
+ * Dandelion
+ * Copyright (c) 2026 Cliff Pyles
+ * Released under the MIT License: https://opensource.org/license/mit
+ * Original: https://codepen.io/editor/cliffpyles/pen/01a21e9d-6378-701a-94e8-4b1d03220c34
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens                                                                     */
+/* -------------------------------------------------------------------------- */
+:root {
+  /* Light */
+  --light-sun: #ffe7c7;
+  --light-sky: #9fb3c9;
+  --light-ground: #3e4a24;
+
+  /* Meadow behind the clock, out of focus */
+  --meadow-shade: #0d1408;
+  --meadow-grass: #2f4214;
+  --meadow-grass-lit: #6f7a2a;
+  --meadow-glow: #d99a52;
+  --meadow-bokeh: #ffe1a8;
+
+  /* Plant tissue */
+  --plant-stem: #a3ad7c;
+  --plant-stem-base: #9a5a4c;
+  --plant-bract: #7f9a45;
+  --plant-bract-tip: #8c5f4a;
+  --plant-receptacle: #c9b48e;
+  --plant-receptacle-pit: #6d5a3e;
+  --plant-achene: #6e5a3c;
+  --plant-achene-pale: #a48a5c;
+
+  /* Interface */
+  --ink-caption: #fff4e0;
+  --ink-control: #fff4e0;
+  --ink-icon-breath: #ffe1a8;
+  --ink-icon-regrow: #c9dc8a;
+  --ink-hint: rgb(255 244 224 / 0.72);
+  --ink-status-error: #f3a68b;
+  --focus-ring: #ffe1a8;
+  --veil-vignette: rgb(4 6 2 / 0.55);
+  --edge-ring: rgb(255 244 224 / 0.42);
+  --edge-ring-hover: rgb(255 244 224 / 0.8);
+  --fill-ring-pressed: rgb(255 236 200 / 0.14);
+  --shade-ring: rgb(8 12 4 / 0.42);
+  --glow-pressed: rgb(255 225 168 / 0.28);
+  --glow-caption: rgb(255 214 150 / 0.35);
+  --shadow-caption: 0 1px 2px rgb(0 0 0 / 0.6), 0 0 22px rgb(0 0 0 / 0.5);
+  --shadow-icon: 0 1px 6px rgb(0 0 0 / 0.5);
+
+  /* Type: Fraunces, a field-guide serif; captions in its italic */
+  --type-family: "Fraunces", Georgia, serif;
+  --type-caption: 400 italic clamp(1.375rem, 0.95rem + 1.35vw, 2.125rem) / 1.2
+    var(--type-family);
+  --type-regrow: 400 italic 1.0625rem/1 var(--type-family);
+  --type-status: 400 0.875rem/1.4 var(--type-family);
+  --tracking-caption: 0.005em;
+  --measure-caption: 13em;
+
+  /* Space and size */
+  --space-edge: clamp(1.25rem, 4vw, 2.25rem);
+  --space-caption-gap: clamp(1rem, 2.5vw, 2.5rem);
+  --space-caption-icon: 0.5em;
+  --space-controls: 0.875rem;
+  --space-regrow: 0.5rem;
+  --pad-regrow: 0 1.125rem 0 0.875rem;
+  --size-press: 4.25rem;
+  --size-press-icon: 2.375rem;
+  --size-caption-icon: 1.25em;
+  --size-regrow: 2.75rem;
+  --size-regrow-icon: 1.375rem;
+  --size-regrow-narrow: 3.25rem;
+  --size-regrow-icon-narrow: 1.625rem;
+  --radius-ring: 999px;
+  --press-travel: 3px;
+  --rise-caption: 0.4em;
+  --glow-pressed-blur: 28px;
+
+  /* Motion */
+  --motion-invite: 3.6s;
+  --delay-invite: 2.4s;
+  --motion-press: 0.18s;
+  --motion-caption: 0.45s;
+  --motion-regrow: 0.5s;
+  --ease-settle: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Base                                                                       */
+/* -------------------------------------------------------------------------- */
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: var(--meadow-shade);
+  color: var(--ink-control);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Stage                                                                      */
+/* -------------------------------------------------------------------------- */
+.stage {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+}
+
+.stage-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stage-canvas[data-gesture="orbit"] {
+  cursor: grabbing;
+}
+
+.stage-canvas:focus-visible + .stage-vignette {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+.stage-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 75% 70% at 50% 42%,
+    transparent 55%,
+    var(--veil-vignette)
+  );
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Caption: what the clock says, set beside it like a note in a field guide   */
+/* -------------------------------------------------------------------------- */
+.breath-note {
+  position: absolute;
+  top: var(--head-y, 40vh);
+  left: calc(
+    var(--head-x, 50vw) + var(--head-r, 20vh) + var(--space-caption-gap)
+  );
+  display: flex;
+  align-items: center;
+  gap: var(--space-caption-icon);
+  max-width: min(
+    var(--measure-caption),
+    calc(
+      100vw - var(--head-x, 50vw) - var(--head-r, 20vh) -
+        var(--space-caption-gap) - var(--space-edge)
+    )
+  );
+  margin: 0;
+  color: var(--ink-caption);
+  font: var(--type-caption);
+  letter-spacing: var(--tracking-caption);
+  text-shadow:
+    var(--shadow-caption),
+    0 0 30px var(--glow-caption);
+  text-wrap: balance;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    opacity var(--motion-caption) var(--ease-settle),
+    translate var(--motion-caption) var(--ease-settle);
+}
+
+/* No room beside the clock: the caption sits above it, centered. */
+.breath-note[data-side="above"],
+.breath-note[data-side="below"] {
+  right: var(--space-edge);
+  left: var(--space-edge);
+  flex-direction: column;
+  justify-content: center;
+  max-width: none;
+  text-align: center;
+}
+
+/* Too little room beside the clock: the caption sits centered above it, */
+.breath-note[data-side="above"] {
+  top: calc(
+    var(--head-y, 40vh) - var(--head-r, 20vh) - var(--space-caption-gap)
+  );
+  transform: translateY(-100%);
+}
+
+/* or, on a short screen with no room above, below it. */
+.breath-note[data-side="below"] {
+  top: calc(
+    var(--head-y, 40vh) + var(--head-r, 20vh) + var(--space-caption-gap)
+  );
+  transform: none;
+}
+
+.breath-note[data-state="hidden"] {
+  opacity: 0;
+  translate: 0 var(--rise-caption);
+}
+
+.breath-note-icon {
+  color: var(--ink-icon-breath);
+  width: var(--size-caption-icon);
+  height: var(--size-caption-icon);
+  flex: none;
+  filter: drop-shadow(var(--shadow-icon));
+}
+
+.breath-note-icon:not([data-name="wind"]),
+.breath-note[data-icon="clock"] .breath-note-icon[data-name="wind"],
+.breath-note[data-icon="none"] .breath-note-icon {
+  display: none;
+}
+
+.breath-note[data-icon="clock"] .breath-note-icon[data-name="clock"] {
+  display: block;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Controls: the press ring, and growing another beside it                     */
+/* -------------------------------------------------------------------------- */
+.breath {
+  position: absolute;
+  bottom: max(var(--space-edge), env(safe-area-inset-bottom));
+  left: 50%;
+  width: var(--size-press);
+  height: var(--size-press);
+  transform: translateX(-50%);
+}
+
+.breath[hidden] {
+  display: none;
+}
+
+.breath-press {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size-press);
+  height: var(--size-press);
+  padding: 0;
+  border: 1px solid var(--edge-ring);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--shade-ring) 0%, transparent 72%);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    border-color var(--motion-press) var(--ease-settle),
+    background-color var(--motion-press) var(--ease-settle),
+    box-shadow var(--motion-press) var(--ease-settle),
+    opacity var(--motion-regrow) var(--ease-settle),
+    transform var(--motion-press) var(--ease-settle);
+}
+
+/* A slow ripple, like the ones in the icon, invites a press. */
+.breath-press::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--edge-ring);
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: invite var(--motion-invite) var(--ease-settle) var(--delay-invite)
+    infinite;
+}
+
+.breath-press:hover {
+  border-color: var(--edge-ring-hover);
+}
+
+.breath-press:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+
+.breath-press[data-pressed="true"] {
+  border-color: var(--edge-ring-hover);
+  background-color: var(--fill-ring-pressed);
+  box-shadow: 0 0 var(--glow-pressed-blur) var(--glow-pressed);
+  transform: scale(0.95);
+}
+
+.breath-press[data-pressed="true"]::before {
+  animation: none;
+}
+
+.breath-press[hidden] {
+  display: grid;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.breath-press-icon {
+  color: var(--ink-control);
+  width: var(--size-press-icon);
+  height: var(--size-press-icon);
+  filter: drop-shadow(var(--shadow-icon));
+  pointer-events: none;
+  transition: transform var(--motion-press) var(--ease-settle);
+}
+
+.breath-press[data-pressed="true"] .breath-press-icon {
+  transform: translateY(var(--press-travel)) scale(0.94);
+}
+
+/* Grow another: the same ring, drawn out into a pill, beside the press. */
+.regrow {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--space-controls));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-regrow);
+  height: var(--size-regrow);
+  padding: var(--pad-regrow);
+  border: 1px solid var(--edge-ring);
+  border-radius: var(--radius-ring);
+  background: var(--shade-ring);
+  color: var(--ink-control);
+  font: var(--type-regrow);
+  letter-spacing: var(--tracking-caption);
+  white-space: nowrap;
+  text-shadow: var(--shadow-caption);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    left var(--motion-regrow) var(--ease-settle),
+    transform var(--motion-regrow) var(--ease-settle),
+    opacity var(--motion-regrow) var(--ease-settle),
+    border-color var(--motion-press) var(--ease-settle),
+    background-color var(--motion-press) var(--ease-settle);
+}
+
+.regrow:hover {
+  border-color: var(--edge-ring-hover);
+  background-color: var(--fill-ring-pressed);
+}
+
+.regrow:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.regrow[hidden] {
+  display: inline-flex;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A bare clock: growing another takes the press ring's place. */
+.regrow[data-place="center"] {
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.regrow-icon {
+  color: var(--ink-icon-regrow);
+  width: var(--size-regrow-icon);
+  height: var(--size-regrow-icon);
+  flex: none;
+  filter: drop-shadow(var(--shadow-icon));
+}
+
+@keyframes invite {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Utilities                                                                  */
+/* -------------------------------------------------------------------------- */
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.startup-status {
+  position: absolute;
+  top: max(var(--space-edge), env(safe-area-inset-top));
+  left: max(var(--space-edge), env(safe-area-inset-left));
+  max-width: min(36rem, calc(100% - 2 * var(--space-edge)));
+  margin: 0;
+  color: var(--ink-hint);
+  font: var(--type-status);
+}
+
+.startup-status[data-state="error"] {
+  color: var(--ink-status-error);
+}
+
+.startup-status:empty {
+  display: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Narrow screens: growing another becomes a second, smaller ring             */
+/* -------------------------------------------------------------------------- */
+@media (max-width: 480px) {
+  .regrow {
+    justify-content: center;
+    width: var(--size-regrow-narrow);
+    height: var(--size-regrow-narrow);
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .regrow-text {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .regrow-icon {
+    width: var(--size-regrow-icon-narrow);
+    height: var(--size-regrow-icon-narrow);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion                                                             */
+/* -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .breath-press,
+  .breath-press-icon,
+  .regrow {
+    transition-duration: 0.01s;
+  }
+
+  .breath-note {
+    transition-property: opacity;
+  }
+
+  .breath-note[data-state="hidden"] {
+    translate: none;
+  }
+
+  .breath-press::before {
+    animation: none;
+  }
+}

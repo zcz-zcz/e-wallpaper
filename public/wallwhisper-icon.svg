@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Wallwhisper app icon">
+  <defs>
+    <!-- 深蓝渐变科技感背景（左下偏亮蓝 → 右上深蓝紫） -->
+    <linearGradient id="bgGrad" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#21356e"/>
+      <stop offset="55%" stop-color="#131a3a"/>
+      <stop offset="100%" stop-color="#070a1c"/>
+    </linearGradient>
+    <radialGradient id="bgGlow" cx="36%" cy="74%" r="62%">
+      <stop offset="0%" stop-color="#2f5bd6" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#2f5bd6" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 深色面板渐变（带蓝调） -->
+    <linearGradient id="panelGrad" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0%" stop-color="#1c2746"/>
+      <stop offset="100%" stop-color="#0a0f1f"/>
+    </linearGradient>
+
+    <!-- 蓝青 logo 渐变 -->
+    <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5ff3ff"/>
+      <stop offset="100%" stop-color="#2f7bff"/>
+    </linearGradient>
+
+    <!-- 红色线框发光 -->
+    <filter id="redGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3.2" flood-color="#ff2f4d" flood-opacity="0.85"/>
+    </filter>
+
+    <!-- 面板投影 -->
+    <filter id="panelShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+
+    <!-- 背景网格 -->
+    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
+      <path d="M34 0 H0 V34" fill="none" stroke="#6b8cff" stroke-width="1" stroke-opacity="0.06"/>
+    </pattern>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+  <rect width="512" height="512" fill="url(#grid)"/>
+  <rect width="512" height="512" fill="url(#bgGlow)"/>
+
+  <!-- 红色 3D 线框立方体：背面上方面 + 4 条连接棱（先画，置于面板之后） -->
+  <g fill="none" stroke="#ff2f4d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#redGlow)">
+    <!-- 背面 -->
+    <path d="M162 121 L394 121 L394 353 L162 353 Z"/>
+    <!-- 连接棱 -->
+    <path d="M118 159 L162 121"/>
+    <path d="M350 159 L394 121"/>
+    <path d="M350 391 L394 353"/>
+    <path d="M118 391 L162 353"/>
+  </g>
+
+  <!-- 深色圆角面板（icon 表面，内嵌于线框前面） -->
+  <g filter="url(#panelShadow)">
+    <rect x="142" y="183" width="184" height="184" rx="30" ry="30" fill="url(#panelGrad)"/>
+    <rect x="142.5" y="183.5" width="183" height="183" rx="29.5" ry="29.5" fill="none" stroke="#2c3c6e" stroke-width="1.2"/>
+    <!-- 顶部高光，暗示厚度 -->
+    <path d="M168 196 Q234 184 300 196" fill="none" stroke="#3b5aa8" stroke-width="2" stroke-opacity="0.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- 红色线框立方体：前面方框（最后画，作为面板外框） -->
+  <g fill="none" stroke="#ff2f4d" stroke-width="2.6" stroke-linejoin="round" filter="url(#redGlow)">
+    <path d="M118 159 L350 159 L350 391 L118 391 Z"/>
+  </g>
+
+  <!-- Wallwhisper logo：低透明度「呢喃涟漪」+ 蓝青 W -->
+  <g fill="none" stroke="#5ff3ff" stroke-opacity="0.18" stroke-width="2">
+    <ellipse cx="234" cy="275" rx="78" ry="78"/>
+    <ellipse cx="234" cy="275" rx="58" ry="58"/>
+  </g>
+  <path d="M178 229 L206 321 L234 283 L262 321 L290 229"
+        fill="none" stroke="url(#logoGrad)" stroke-width="18"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

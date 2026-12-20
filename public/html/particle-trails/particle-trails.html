@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Particle Trails · 粒子轨迹</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #031927;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  /* 无 canvas 时的纯 CSS 兜底：深蓝底 + 中心微光，静态等效观感 */
+  #fallback {
+    position: fixed;
+    inset: 0;
+    display: none;
+    background:
+      radial-gradient(60% 60% at 50% 50%, rgba(150, 200, 230, 0.08) 0%, rgba(3, 25, 39, 0) 72%),
+      radial-gradient(120% 120% at 50% 50%, #062033 0%, #031927 70%, #02131f 100%);
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="fallback"></div>
+
+  <!--
+    Particle Trails · 粒子轨迹背景
+    参照 codepen.io/Jeremboo/pen/ENVaMY「_ Particle Trails _」1:1 重制（作者 Jeremboo，
+    灵感来自 inconvergent.net/shepherding-random-numbers 的「牧羊随机数是」算法）：
+      原作 = 深靛蓝 #031927 底 + 1000 个粒子从中心 circleWidth=50 的圆上出发，
+             每帧注入 [-1,1] 随机力、超过 min 速度后乘 0.9 阻尼，逐帧累积出不清除的
+             丝状拖尾轨迹（shepherding random numbers 的有机纹理）。
+    这里保留「中心出发 + 随机力 + 阻尼 + 永久累积式拖尾」四大核心特征，做壁纸化改造：
+      - 纯 Canvas 2D 单文件，零外部依赖；无 info / stats / 署名 UI
+      - 30fps 节流、dpr <= 1.5；窗口隐藏 / 暂停时停绘
+      - 极淡的轨迹淡出（FADE_ALPHA），避免原作永久累积在长期挂桌面时过曝成全白
+      - 修正原作 testBorder→setPosition 参数传反的 bug，改为左右 / 上下环绕
+    - 交互：wallpapermousedown / 原生 mousedown 重新播撒粒子；
+            监听 wallpapermousemove / wallpaperpause / wallpaperresume（壁纸层转发）
+  -->
+  <script>
+  (function () {
+    'use strict'
+
+    var canvas = document.getElementById('scene')
+    var fallback = document.getElementById('fallback')
+    var ctx = null
+    try { ctx = canvas.getContext('2d') } catch (e) { ctx = null }
+    if (!ctx) {
+      fallback.style.display = 'block'
+      canvas.style.display = 'none'
+      return
+    }
+
+    // ---- 原作参数 ----
+    var NUMBER_PARTICLES_START = 1000  // 初始粒子数
+    var PARTICLE_SPEED = 0.3           // 每帧位移系数
+    var VELOCITY = 0.9                 // 超阈值后的速度阻尼
+    var CIRCLE_WIDTH = 50              // 初始播撒半径
+    // ---- 壁纸化参数 ----
+    var FPS = 30
+    var FADE_ALPHA = 0.002             // 极淡轨迹淡出：保留丝状拖尾，又不会长期累积过曝
+    var BG_RGB = '3, 25, 39'           // #031927
+    var DOT = 'rgba(255, 255, 255, 0.05)'
+
+    var W = 0, H = 0, dpr = 1
+    var particles = []
+    var paused = false, hidden = false
+    var last = 0, lastRender = 0
+
+    function rand(min, max) { return Math.random() * (max - min) + min }
+
+    // ---- Particle：忠实原作的 shepherding random numbers 物理 ----
+    function Particle(x, y) {
+      this.x = x
+      this.y = y
+      this.vel = {
+        x: rand(-20, 20) / 100,
+        y: rand(-20, 20) / 100,
+        min: rand(2, 10),
+        max: rand(10, 100) / 10
+      }
+    }
+    Particle.prototype.update = function () {
+      // 每帧注入随机力，但速度不超过各自上限
+      var fx = rand(-1, 1)
+      var fy = rand(-1, 1)
+      if (Math.abs(this.vel.x + fx) < this.vel.max) this.vel.x += fx
+      if (Math.abs(this.vel.y + fy) < this.vel.max) this.vel.y += fy
+
+      this.x += this.vel.x * PARTICLE_SPEED
+      this.y += this.vel.y * PARTICLE_SPEED
+
+      // 超过各自最小速度后阻尼，粒子逐渐聚拢又被引力般的随机力打散
+      if (Math.abs(this.vel.x) > this.vel.min) this.vel.x *= VELOCITY
+      if (Math.abs(this.vel.y) > this.vel.min) this.vel.y *= VELOCITY
+
+      // 环绕（原作 setPosition(this.x, 'x') 传参错误导致越界后不回绕，这里修正）
+      if (this.x > W) this.x = 0
+      else if (this.x < 0) this.x = W
+      if (this.y > H) this.y = 0
+      else if (this.y < 0) this.y = H
+    }
+    Particle.prototype.render = function () {
+      ctx.beginPath()
+      ctx.arc(this.x, this.y, 1, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    function init() {
+      particles = []
+      ctx.clearRect(0, 0, W, H)
+      for (var i = 0; i < NUMBER_PARTICLES_START; i++) {
+        var angle = Math.random() * Math.PI * 2
+        particles.push(new Particle(
+          W * 0.5 + Math.cos(angle) * CIRCLE_WIDTH,
+          H * 0.5 - Math.sin(angle) * CIRCLE_WIDTH
+        ))
+      }
+    }
+
+    function step() {
+      // 极淡覆盖形成长拖尾，同时限制无限累积
+      ctx.fillStyle = 'rgba(' + BG_RGB + ', ' + FADE_ALPHA + ')'
+      ctx.fillRect(0, 0, W, H)
+      ctx.fillStyle = DOT
+      for (var i = 0; i < particles.length; i++) {
+        particles[i].update()
+        particles[i].render()
+      }
+    }
+
+    function frame(now) {
+      requestAnimationFrame(frame)
+      if (paused || hidden) { last = now; return }
+      if (!last) last = now
+      last = now
+      if (now - lastRender < 1000 / FPS) return
+      lastRender = now
+      step()
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      W = window.innerWidth
+      H = window.innerHeight
+      canvas.width = Math.max(2, Math.floor(W * dpr))
+      canvas.height = Math.max(2, Math.floor(H * dpr))
+      canvas.style.width = W + 'px'
+      canvas.style.height = H + 'px'
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      // 底色铺满，避免淡出叠加出现透明通道
+      ctx.fillStyle = 'rgb(' + BG_RGB + ')'
+      ctx.fillRect(0, 0, W, H)
+      init()
+    }
+
+    // ---- 交互 / 生命周期 ----
+    window.addEventListener('wallpapermousemove', function () { /* 原作无鼠标跟随，保留契约占位 */ })
+    window.addEventListener('wallpapermousedown', init)
+    window.addEventListener('mousedown', init)
+    window.addEventListener('wallpaperpause', function () { paused = true })
+    window.addEventListener('wallpaperresume', function () { paused = false; last = 0; lastRender = 0 })
+    document.addEventListener('visibilitychange', function () {
+      hidden = document.hidden
+      if (!hidden) { last = 0; lastRender = 0 }
+    })
+    window.addEventListener('resize', resize)
+
+    resize()
+    requestAnimationFrame(frame)
+  })()
+  </script>
+</body>
+</html>

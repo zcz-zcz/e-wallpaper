@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <style>
+    html, body {
+      margin:0;
+      padding:0;
+      width:100%;
+      height:100%;
+      overflow:hidden;
+    }
+    body {
+      background:hsl(270,75%,8%);
+    }
+  </style>
+</head>
+<body>
+  <div id="bubbles" style="width: 100%;height: 100%;">
+    <canvas></canvas>
+  </div>
+  <script type="text/javascript" src="./gsap.js"></script>
+  <script>
+    const c = document.querySelector('canvas')
+    const ctx = c.getContext('2d')
+    let cw = c.width = innerWidth
+    let ch = c.height = innerHeight
+    const bubbles = []
+    const debounce = gsap.to(window, {duration:0.07}) //control the rate at which new bubbles can be made
+    const img = new Image()
+    const m = {x:0, y:0}
+
+    img.src = './bubbles_1.webp' //(8 frames)
+    // img.src = './bubbles_2.webp' // (9 frames)
+
+    img.onload = ()=>{
+      for (i=0; i<20; i++) { //make a few bubbles to start
+        m.x = gsap.utils.random(150, cw-150, 1)
+        m.y = gsap.utils.random(150, ch-150, 1)
+        makeBubble(true)
+      }
+    }
+    const bubblesDom = document.querySelector('#bubbles')
+    
+    bubblesDom.onpointerdown = bubblesDom.onpointermove = e =>{ //the rest are made on pointer move/tap
+      m.x = e.x
+      m.y = e.y
+      makeBubble()
+    }
+    // 轻体验下窗口点击穿透，DOM 原生鼠标事件收不到；改由 helper 全局轮询转发
+    // 的自定义事件驱动（事件接口见 README「网页壁纸可监听的自定义事件」）。
+    // 原先这里用 setInterval 读 sessionStorage.pointerXY，值为空时 JSON.parse(null)
+    // 会不断抛错且坐标始终是 undefined，已移除。
+    let paused = false
+    window.addEventListener('wallpapermousemove', e => {
+      if (paused) return
+      const d = e.detail || {}
+      m.x = d.x; m.y = d.y
+      makeBubble()
+    })
+    window.addEventListener('wallpapermousedown', e => {
+      if (paused) return
+      const d = e.detail || {}
+      m.x = d.x; m.y = d.y
+      for (let i = 0; i < 4; i++) makeBubble(true)
+    })
+    window.addEventListener('wallpaperpause', () => {
+      paused = true
+      try { gsap.ticker.sleep() } catch (err) {}
+    })
+    window.addEventListener('wallpaperresume', () => {
+      paused = false
+      try { gsap.ticker.wake() } catch (err) {}
+    })
+    function makeBubble(auto){
+      if (debounce.progress()==1 || auto) {
+        debounce.play(0)
+        
+        const dist = gsap.utils.random(100, 200)
+        const scale = gsap.utils.random(0.4, 0.8)
+        const b = {
+          dur:gsap.utils.random(3, 7),
+          spriteDur:gsap.utils.random(0.12, 0.5),
+          rotate:gsap.utils.random(-9, 9),
+          scaleX:scale,
+          scaleY:scale,
+          step:0,
+          x:0,
+          y:0,
+          n:bubbles.length
+        }
+        
+        bubbles.push(b)
+        // 防御性上限：极端情况下（快速连续点击 / 事件异常）也不让数组无限增长
+        if (bubbles.length > 200) bubbles.splice(0, bubbles.length - 200)
+
+        // 动画结束即回收：否则气泡对象与每帧 drawImage 会随交互时长无限累积
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          onComplete: () => {
+            const idx = bubbles.indexOf(b)
+            if (idx >= 0) bubbles.splice(idx, 1)
+          }
+        })
+        tl.fromTo(b, { //move bubbles along a random curve
+          x:m.x-75*scale,
+          y:m.y-75*scale,
+        },{
+          duration:b.dur,
+          rotate:'+='+gsap.utils.random(-5, 5, 1),
+          motionPath:()=>'M'+b.x+','+b.y+
+                        'c'+gsap.utils.random(-dist,dist,1)+','+gsap.utils.random(-dist,dist,1)+' '+
+                          gsap.utils.random(-dist,dist,1)+','+gsap.utils.random(-dist,dist,1)+' '+
+                          gsap.utils.random(-dist,dist,1)+','+gsap.utils.random(-dist,dist,1)
+        }, 0)
+        
+        .to(b, { //scale changes to add more variation
+          duration:b.dur/5,
+          ease:'sine.inOut',
+          yoyo:true,
+          repeat:3,
+          repeatRefresh:true,
+          scaleX:()=>scale+gsap.utils.random(-0.1,0.1),
+          scaleY:()=>scale+gsap.utils.random(-0.1,0.1),
+        }, b.dur/5)
+        
+        .to(b, { //step through the popping image sequence
+          duration:b.spriteDur,
+          step:8, //adjust per the number of frames in the sprite-sheet
+          snap:'step'
+        }, b.dur-b.spriteDur*2)
+        
+      }
+    }
+
+    gsap.ticker.add(()=>{
+      ctx.clearRect(0,0,cw,ch)
+      bubbles.forEach(b=> {
+        ctx.translate(b.x+b.scaleX*75, b.y+b.scaleY*75)
+        ctx.rotate(b.rotate)
+        ctx.drawImage(img, 0, b.step*150, 150, 150, -b.scaleX*75, -b.scaleY*75, b.scaleX*150, b.scaleY*150)
+        ctx.rotate(-b.rotate)
+        ctx.translate(-b.x-b.scaleX*75, -b.y-b.scaleY*75)
+      })
+    })
+
+    window.onresize = ()=>{
+      cw = c.width = innerWidth
+      ch = c.height = innerHeight
+    }
+  </script>
+</body>
+</html>

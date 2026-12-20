@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Holiday Lights · 节日光斑</title>
+<style>
+/* ============================================================
+   Holiday Lights —— 暮紫暖橙渐变 + 上升散景 + 星点闪烁
+   参照 CodePen · shubniggurath / 01a251be...（Liam Egan）
+   · 原作 wtc-gl + GLSL compute 粒子层，这里改成 WebGL2 单文件
+   · 音乐：wallpapermusic {level, bass, beat, playing}
+   ============================================================ */
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #3a2e55; }
+canvas { display: block; width: 100%; height: 100%; }
+.scene { position: fixed; inset: 0; }
+</style>
+</head>
+<body>
+<div class="scene" id="scene"><canvas id="gl"></canvas></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('gl');
+  var root = document.documentElement;
+  var qs = location.search;
+  var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+  if (!gl) return;
+
+  var CFG = {
+    speed: 1.0,
+    parallax: 2.6,
+    palette: { top: '#3a2e55', mid: '#86697f', bottom: '#d6a485', warm: '#ffdca6', rose: '#eaae98', cool: '#8fa0d8', spark: '#fff0d2' },
+    bokeh: { count: 400, size: [0.022, 0.07], soft: [0.05, 0.6], focus: 0.44, brightness: 0.26, texture: 0.42, coolChance: 0.45, lifespan: [4, 24], rise: 0.02, wander: 0.031, spawnBias: 1.15 },
+    sparkles: { count: 240, size: [0.5, 2.0], brightness: 1.0, twinkle: 0.75, glintChance: 0.14, lifespan: [5, 14], rise: 0.016, wander: 0.068, spawnBias: 0.8 }
+  };
+  var TAU = Math.PI * 2;
+  function hex(h) { var n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+
+  function compile(type, src) {
+    var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function program(vs, fs) {
+    var p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  function buf(data, target) {
+    var b = gl.createBuffer(); gl.bindBuffer(target || gl.ARRAY_BUFFER, b);
+    gl.bufferData(target || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return b;
+  }
+
+  // ---------- 背景渐变 ----------
+  var bgVs = [
+    '#version 300 es',
+    'in vec2 aPosition; in vec2 aUv; out vec2 vUv;',
+    'void main(){ vUv = aUv; gl_Position = vec4(aPosition, 0.0, 1.0); }'
+  ].join('\n');
+  var bgFs = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv;',
+    'uniform vec2 uResolution; uniform float uTime; uniform vec2 uParallax;',
+    'uniform vec3 uTop, uMid, uBottom, uWarm;',
+    'uniform float uLevel, uBass, uBeat;',
+    'out vec4 colour;',
+    'float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }',
+    'void main(){',
+    '  vec2 uv = vUv; float aspect = uResolution.x / uResolution.y;',
+    '  float y = uv.y + sin(uv.x * 2.1 + uTime * .07) * .025 - uParallax.y * .01;',
+    '  vec3 c = mix(uBottom, uMid, smoothstep(0., .55, y));',
+    '  c = mix(c, uTop, smoothstep(.4, 1., y));',
+    '  vec2 g = vec2((uv.x - .5 - sin(uTime * .05) * .15 - uParallax.x * .01) * aspect, uv.y + .15);',
+    '  c += uWarm * exp(-dot(g, g) * (2.2 - uBass * .5)) * (.085 + uLevel * .08 + uBeat * .06);',
+    '  vec2 v = (uv - .5) * vec2(aspect, 1.);',
+    '  c *= 1. - dot(v, v) * .18;',
+    '  c += (hash(gl_FragCoord.xy + fract(uTime * 13.) * 431.) - .5) / 128.;',
+    '  colour = vec4(c, 1.);',
+    '}'
+  ].join('\n');
+  var pBg = program(bgVs, bgFs);
+  var bgVao = gl.createVertexArray();
+  gl.bindVertexArray(bgVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf(new Float32Array([-1,-1, 0,0, 3,-1, 2,0, -1,3, 0,2])));
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+  gl.bindVertexArray(null);
+
+  // ---------- 粒子着色器（bokeh / sparkle 共用） ----------
+  var pVs = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 aCorner; in vec3 aPos; in vec3 aLife; in vec4 aSeed;',
+    'uniform vec2 uResolution; uniform vec2 uParallax; uniform float uParallaxAmount;',
+    'uniform float uTime, uBrightness, uLevel, uBass, uBeat;',
+    'uniform vec2 uSize, uSoft; uniform float uFocus, uDpr, uTwinkle, uGlintChance, uCoolChance, uType;',
+    'uniform vec3 uWarm, uRose, uCool, uSpark;',
+    'out vec2 vUv; out vec3 vColour; out float vSoft, vSeed, vCore, vGlint, vAngle;',
+    'float fade(vec3 life){ float t = clamp(life.x / life.y, 0., 1.); return smoothstep(0., .25, t) * (1. - smoothstep(.6, 1., t)); }',
+    'vec2 centre(vec3 p){ return p.xy * 2. - 1. + uParallax * (p.z - .4) * .07 * uParallaxAmount; }',
+    'vec4 corner(vec3 p, float r){ return vec4(centre(p) + aCorner * r * 2. / uResolution, 0., 1.); }',
+    'void main(){',
+    '  vec3 p = aPos; float height = clamp(p.y, 0., 1.);',
+    '  float energy = uLevel * .35 + uBass * .45 + uBeat * .55;',
+    '  if (uType < .5) {',
+    '    float blur = clamp(abs(p.z - uFocus) / max(uFocus, 1. - uFocus), 0., 1.);',
+    '    float radius = mix(uSize.x, uSize.y, p.z) * (.7 + .6 * aSeed.x) * (1. + energy * .22);',
+    '    radius *= min(uResolution.x, uResolution.y) * (1. + blur * .3);',
+    '    vSoft = max(mix(uSoft.x, uSoft.y, blur * blur), 1.5 / radius);',
+    '    vec3 colour = mix(uWarm, uRose, smoothstep(.1, .8, height));',
+    '    float cool = smoothstep(aSeed.y - .15, aSeed.y + .15, uCoolChance * smoothstep(.3, 1., height) * 1.3);',
+    '    colour = mix(colour, uCool, cool * .8);',
+    '    float light = mix(.5, .38, smoothstep(0., .9, height)) * mix(.72, 1., smoothstep(0., .28, height)) * mix(1., .5, blur) * (.55 + .45 * aSeed.z);',
+    '    vColour = colour * light * fade(aLife) * uBrightness * (1. + energy * .5);',
+    '    vCore = 0.; vGlint = 0.; vAngle = 0.;',
+    '    gl_Position = corner(p, radius);',
+    '  } else {',
+    '    float core = mix(uSize.x, uSize.y, aSeed.z * aSeed.z) * mix(.6, 1.15, p.z) * uDpr;',
+    '    core *= 1. + energy * .35;',
+    '    float glint = step(1. - uGlintChance - uBeat * .12, aSeed.w);',
+    '    float px = core * mix(5., 16., glint);',
+    '    float wave = .5 + .5 * sin(uTime * mix(.7, 2.4, aSeed.y) + aSeed.x * 43.);',
+    '    wave *= wave * wave;',
+    '    float twinkle = mix(1., .15 + wave * 1.6, uTwinkle);',
+    '    vec3 colour = mix(uSpark, uCool, step(aSeed.y, .3) * smoothstep(.2, .9, height) * .7);',
+    '    vColour = colour * twinkle * fade(aLife) * uBrightness * (1. + uBeat * .55);',
+    '    vCore = core / px; vGlint = glint * mix(.35, 1., wave);',
+    '    vAngle = aSeed.x * 6.2832 + uTime * (aSeed.y - .5) * .25;',
+    '    gl_Position = corner(p, px);',
+    '  }',
+    '  vUv = aCorner; vSeed = aSeed.w;',
+    '}'
+  ].join('\n');
+  var pFs = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv; in vec3 vColour; in float vSoft, vSeed, vCore, vGlint, vAngle;',
+    'uniform float uType, uTexture;',
+    'out vec4 colour;',
+    'float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }',
+    'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }',
+    'float arm(vec2 q, float len){ return exp(-q.y * 1.3) * exp(-q.x / len); }',
+    'void main(){',
+    '  float d = length(vUv); if (d > 1.) discard;',
+    '  vec3 c;',
+    '  if (uType < .5) {',
+    '    float discR = 1. - smoothstep(1. - vSoft, 1., d);',
+    '    vec3 body = vec3(discR, 1. - smoothstep(.975 - vSoft, .975, d), 1. - smoothstep(.95 - vSoft, .95, d));',
+    '    float rim = smoothstep(.55 - vSoft * .5, 1. - vSoft * .6, d) * body.g;',
+    '    float inner = .78 + .22 * d * d;',
+    '    float dust = noise(vUv * 5. + vSeed * 97.) * .6 + noise(vUv * 13. - vSeed * 31.) * .4;',
+    '    c = vColour * (body * inner * (1. - uTexture * dust * .5) + rim * .35 * (1. - vSoft));',
+    '  } else {',
+    '    float core = exp(-d * d / max(vCore * vCore, 1e-5));',
+    '    float halo = exp(-d / max(vCore * 2.5, 1e-5)) * .3;',
+    '    float co = cos(vAngle), si = sin(vAngle);',
+    '    vec2 u = mat2(co, si, -si, co) * vUv;',
+    '    vec2 q = abs(u) * 24.;',
+    '    vec2 r = abs(mat2(.7071, .7071, -.7071, .7071) * u) * 24.;',
+    '    float star = arm(q, 7.2) + arm(q.yx, 7.2) + .4 * (arm(r, 2.9) + arm(r.yx, 2.9));',
+    '    float e = core + halo + star * vGlint * .7;',
+    '    e *= 1. - smoothstep(.75, 1., d);',
+    '    c = vColour * e;',
+    '  }',
+    '  colour = vec4(c, 1.);'
+  ].join('\n') + '\n}';
+  var pProg = program(pVs, pFs);
+  var U = {};
+  ['uResolution','uParallax','uParallaxAmount','uTime','uBrightness','uLevel','uBass','uBeat','uSize','uSoft','uFocus','uDpr','uTwinkle','uGlintChance','uType','uWarm','uRose','uCool','uSpark','uTexture'].forEach(function (n) { U[n] = gl.getUniformLocation(pProg, n); });
+  var BU = {};
+  ['uResolution','uTime','uParallax','uTop','uMid','uBottom','uWarm','uLevel','uBass','uBeat'].forEach(function (n) { BU[n] = gl.getUniformLocation(pBg, n); });
+
+  // ---------- 粒子实例 ----------
+  var quadVao = gl.createVertexArray();
+  gl.bindVertexArray(quadVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf(new Float32Array([-1,-1, 1,-1, -1,1, 1,1])));
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  var instBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, 10 * (CFG.bokeh.count + CFG.sparkles.count) * 4, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 0);  gl.vertexAttribDivisor(1, 1);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 40, 12); gl.vertexAttribDivisor(2, 1);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 40, 24); gl.vertexAttribDivisor(3, 1);
+  gl.bindVertexArray(null);
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function makeParticles(cfg) {
+    var p = { cfg: cfg, n: cfg.count, pos: new Float32Array(cfg.count * 3), life: new Float32Array(cfg.count * 3), seed: new Float32Array(cfg.count * 4) };
+    for (var i = 0; i < cfg.count; i++) respawn(p, i, true);
+    return p;
+  }
+  function respawn(p, i, initial) {
+    var cfg = p.cfg, k = i * 3, j = i * 4;
+    p.pos[k] = Math.random();
+    var y = Math.random();
+    if (cfg.spawnBias > 1) y = Math.pow(y, cfg.spawnBias);
+    else if (cfg.spawnBias < 1) y = 1 - Math.pow(1 - y, 1 / cfg.spawnBias);
+    p.pos[k + 1] = initial ? y : -0.05 - Math.random() * 0.12;
+    p.pos[k + 2] = Math.random();
+    p.life[k] = initial ? Math.random() * (cfg.lifespan[1] - cfg.lifespan[0]) : 0;
+    p.life[k + 1] = rand(cfg.lifespan[0], cfg.lifespan[1]);
+    p.life[k + 2] = 0;
+    p.seed[j] = Math.random(); p.seed[j + 1] = Math.random(); p.seed[j + 2] = Math.random(); p.seed[j + 3] = Math.random();
+  }
+  var bokeh = makeParticles(CFG.bokeh);
+  var sparkles = makeParticles(CFG.sparkles);
+  var packed = new Float32Array(10 * (CFG.bokeh.count + CFG.sparkles.count));
+  function pack(p, offset) {
+    for (var i = 0; i < p.n; i++) {
+      var o = offset + i * 10, k = i * 3, j = i * 4;
+      packed[o] = p.pos[k]; packed[o+1] = p.pos[k+1]; packed[o+2] = p.pos[k+2];
+      packed[o+3] = p.life[k]; packed[o+4] = p.life[k+1]; packed[o+5] = 0;
+      packed[o+6] = p.seed[j]; packed[o+7] = p.seed[j+1]; packed[o+8] = p.seed[j+2]; packed[o+9] = p.seed[j+3];
+    }
+  }
+  function step(p, dt, cfg, speed, gust) {
+    for (var i = 0; i < p.n; i++) {
+      var k = i * 3, j = i * 4;
+      p.life[k] += dt;
+      if (p.life[k] > p.life[k + 1] || p.pos[k + 1] > 1.12) { respawn(p, i, false); continue; }
+      var z = p.pos[k + 2];
+      p.pos[k + 1] += (cfg.rise * (0.35 + z * 0.65) * speed + gust * (0.4 + z * 0.8)) * dt;
+      p.pos[k] += Math.sin(p.seed[j] * TAU + p.life[k] * 0.6) * cfg.wander * dt;
+      if (p.pos[k] < -0.1) p.pos[k] += 1.2;
+      if (p.pos[k] > 1.1) p.pos[k] -= 1.2;
+    }
+  }
+
+  // ---------- 状态与渲染 ----------
+  var w = 1, h = 1, dpr = 1;
+  function resize() {
+    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+    h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  var music = { level: 0, bass: 0, beat: 0, playing: false };
+  var time = 0, last = 0, raf = null;
+  var pointer = [0, 0], eased = [0, 0];
+  var isThumb = /[?&]thumb=1/.test(qs);
+
+  function setPointer(cx, cy) {
+    if (isThumb) return;
+    pointer[0] = (cx / window.innerWidth) * 2 - 1;
+    pointer[1] = 1 - (cy / window.innerHeight) * 2;
+  }
+  window.addEventListener('pointermove', function (e) { setPointer(e.clientX, e.clientY); });
+  window.addEventListener('wallpapermousemove', function (e) {
+    var d = (e && e.detail) || {};
+    if (isFinite(d.x) && isFinite(d.y)) setPointer(d.x, d.y);
+  });
+
+  function draw(now) {
+    raf = requestAnimationFrame(draw);
+    resize();
+    var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    var level = music.playing ? music.level : 0;
+    var bass = music.playing ? music.bass : 0;
+    var beat = music.playing ? music.beat : 0;
+    var speed = CFG.speed * (1 + level * 0.5 + bass * 0.35);
+    var gust = beat * 0.035;
+    time += dt * speed;
+    step(bokeh, dt, CFG.bokeh, speed, gust);
+    step(sparkles, dt, CFG.sparkles, speed, gust * 1.6);
+    var ease = 1 - Math.exp(-dt * 2.5);
+    eased[0] += (pointer[0] - eased[0]) * ease;
+    eased[1] += (pointer[1] - eased[1]) * ease;
+
+    gl.viewport(0, 0, w, h);
+    gl.disable(gl.BLEND);
+    gl.useProgram(pBg);
+    gl.uniform2f(BU.uResolution, w, h);
+    gl.uniform1f(BU.uTime, time);
+    gl.uniform2f(BU.uParallax, eased[0], eased[1]);
+    gl.uniform3fv(BU.uTop, hex(CFG.palette.top));
+    gl.uniform3fv(BU.uMid, hex(CFG.palette.mid));
+    gl.uniform3fv(BU.uBottom, hex(CFG.palette.bottom));
+    gl.uniform3fv(BU.uWarm, hex(CFG.palette.warm));
+    gl.uniform1f(BU.uLevel, level); gl.uniform1f(BU.uBass, bass); gl.uniform1f(BU.uBeat, beat);
+    gl.bindVertexArray(bgVao);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(pProg);
+    gl.uniform2f(U.uResolution, w, h);
+    gl.uniform2f(U.uParallax, eased[0], eased[1]);
+    gl.uniform1f(U.uParallaxAmount, isThumb ? 0 : CFG.parallax);
+    gl.uniform1f(U.uTime, time);
+    gl.uniform1f(U.uLevel, level); gl.uniform1f(U.uBass, bass); gl.uniform1f(U.uBeat, beat);
+    gl.uniform1f(U.uDpr, dpr);
+    gl.uniform3fv(U.uWarm, hex(CFG.palette.warm));
+    gl.uniform3fv(U.uRose, hex(CFG.palette.rose));
+    gl.uniform3fv(U.uCool, hex(CFG.palette.cool));
+    gl.uniform3fv(U.uSpark, hex(CFG.palette.spark));
+    gl.bindVertexArray(quadVao);
+
+    pack(bokeh, 0); pack(sparkles, bokeh.n * 10);
+    gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, packed);
+
+    gl.uniform1f(U.uType, 0);
+    gl.uniform2fv(U.uSize, new Float32Array(CFG.bokeh.size));
+    gl.uniform2fv(U.uSoft, new Float32Array(CFG.bokeh.soft));
+    gl.uniform1f(U.uFocus, CFG.bokeh.focus + Math.sin(time * 0.42) * 0.16);
+    gl.uniform1f(U.uBrightness, CFG.bokeh.brightness);
+    gl.uniform1f(U.uTexture, CFG.bokeh.texture);
+    gl.uniform1f(U.uCoolChance, CFG.bokeh.coolChance);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, bokeh.n);
+
+    gl.uniform1f(U.uType, 1);
+    gl.uniform2fv(U.uSize, new Float32Array(CFG.sparkles.size));
+    gl.uniform1f(U.uBrightness, CFG.sparkles.brightness);
+    gl.uniform1f(U.uTwinkle, CFG.sparkles.twinkle);
+    gl.uniform1f(U.uGlintChance, CFG.sparkles.glintChance + beat * 0.12);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sparkles.n);
+
+    gl.bindVertexArray(null);
+  }
+
+  function start() { if (raf == null) { last = 0; raf = requestAnimationFrame(draw); } }
+  function stop() { if (raf != null) { cancelAnimationFrame(raf); raf = null; } last = 0; }
+  function applyMusic(d) {
+    d = d || {};
+    var n = function (v) { v = Number(v); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; };
+    music.level = n(d.level); music.bass = n(d.bass); music.beat = n(d.beat);
+    music.playing = d.playing === true;
+  }
+  window.addEventListener('wallpapermusic', function (e) { applyMusic((e && e.detail) || {}); });
+  window.addEventListener('wallpaperpause', stop);
+  window.addEventListener('wallpaperresume', start);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+
+  if (/[?&]demo=1/.test(qs)) {
+    var tick = 0;
+    setInterval(function () { tick++; applyMusic({ level: 0.72, bass: 0.62, beat: tick % 7 === 0 ? 0.95 : 0, playing: true }); }, 90);
+  }
+  if (/[?&]debug=1/.test(qs)) window.__holiday = { setMusic: applyMusic, bokeh: bokeh.n, sparkles: sparkles.n };
+
+  start();
+})();
+</script>
+</body>
+</html>

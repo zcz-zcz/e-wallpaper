@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pylon Terrain · 音律柱阵</title>
+<style>
+/* ============================================================
+   Pylon Terrain —— 音乐驱动的噪声柱阵壁纸
+   参照 CodePen · shubniggurath / YPGerem（three.js WebGPU + TSL）
+   · WebGPU compute → WebGL2 instancing，零外链、零第三方库
+   · CPU 预生成 simplex/value noise；GPU 只做缩放、着色、雾
+   · 音乐通道 wallpapermusic {level,bass,beat,playing}
+   ============================================================ */
+:root { --beat: 0; --level: 0; }
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #07080e; }
+canvas { display: block; width: 100%; height: 100%; }
+.scene { position: fixed; inset: 0; }
+.vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 72% 68% at 50% 46%, transparent 34%, rgba(3,4,9,.62) 100%);
+}
+.flash {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  opacity: calc(var(--beat) * .24);
+  background: radial-gradient(ellipse 48% 42% at 50% 52%, rgba(120,255,232,.5) 0%, rgba(60,180,190,.16) 42%, transparent 72%);
+  transition: opacity 120ms ease-out;
+}
+.glow {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  opacity: calc(.12 + var(--level) * .16 + var(--beat) * .12);
+  background:
+    radial-gradient(ellipse 42% 34% at 46% 52%, rgba(226,142,116,.34) 0%, transparent 68%),
+    radial-gradient(ellipse 38% 32% at 58% 48%, rgba(68,214,204,.30) 0%, transparent 70%);
+  transition: opacity 180ms ease-out;
+}
+.thumb-mode .vignette, .thumb-mode .flash, .thumb-mode .glow { display: none; }
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+  <canvas id="gl"></canvas>
+  <div class="glow"></div>
+  <div class="flash"></div>
+  <div class="vignette"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var root = document.documentElement;
+  var canvas = document.getElementById('gl');
+  var sceneEl = document.getElementById('scene');
+  var qs = location.search;
+  var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+
+  if (!gl) {
+    sceneEl.innerHTML = '<div style="display:flex;height:100%;align-items:center;justify-content:center;color:#9fb7c4;font:14px sans-serif">WebGL2 unavailable</div>';
+    return;
+  }
+
+  var isThumb = /[?&]thumb=1/.test(qs);
+  if (isThumb) root.classList.add('thumb-mode');
+
+  // ---------- 基础工具 ----------
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader compile failed');
+    return s;
+  }
+  function program(vs, fs) {
+    var p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'program link failed');
+    return p;
+  }
+  function mat4() { return new Float32Array(16); }
+  function perspective(out, fovy, aspect, near, far) {
+    var f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    out[0] = f / aspect; out[1] = 0; out[2] = 0; out[3] = 0;
+    out[4] = 0; out[5] = f; out[6] = 0; out[7] = 0;
+    out[8] = 0; out[9] = 0; out[10] = (far + near) * nf; out[11] = -1;
+    out[12] = 0; out[13] = 0; out[14] = 2 * far * near * nf; out[15] = 0;
+    return out;
+  }
+  function lookAt(out, eye, center, up) {
+    var zx = eye[0]-center[0], zy = eye[1]-center[1], zz = eye[2]-center[2];
+    var l = Math.hypot(zx,zy,zz) || 1; zx/=l; zy/=l; zz/=l;
+    var xx = up[1]*zz-up[2]*zy, xy = up[2]*zx-up[0]*zz, xz = up[0]*zy-up[1]*zx;
+    l = Math.hypot(xx,xy,xz) || 1; xx/=l; xy/=l; xz/=l;
+    var yx = zy*xz-zz*xy, yy = zz*xx-zx*xz, yz = zx*xy-zy*xx;
+    out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+    out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+    out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+    out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+    out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+    out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+    out[15]=1;
+    return out;
+  }
+  function multiply(out, a, b) {
+    for (var c = 0; c < 4; c++) for (var r = 0; r < 4; r++) {
+      out[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    }
+    return out;
+  }
+
+  // ---------- 噪声：确定性 value noise + fbm（CPU 预计算） ----------
+  function hash2(x, y) {
+    var h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return h - Math.floor(h);
+  }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function valueNoise(x, y) {
+    var ix = Math.floor(x), iy = Math.floor(y);
+    var fx = smooth(x - ix), fy = smooth(y - iy);
+    var a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+  }
+  function fbm(x, y) {
+    var v = 0, amp = 0.5;
+    for (var i = 0; i < 5; i++) { v += valueNoise(x, y) * amp; x *= 2.02; y *= 2.02; amp *= 0.5; }
+    return v;
+  }
+
+  var FIELD_R = 9;
+  var PYLON_R = 0.31;
+  var MAX_H = 8;
+  var NOISE_SCALE = 0.28;
+  var GRID = Math.round(FIELD_R / PYLON_R) + 1; // 30，与原作一致
+  var TAU = Math.PI * 2;
+
+  function palette(t) {
+    var a = [0.5, 0.55, 0.5], b = 0.5, c = [0.5, 0.4, 0.3], d = 0.2;
+    var out = [];
+    for (var i = 0; i < 3; i++) {
+      var v = a[i] + b * Math.cos(TAU * (c[i] * t + d));
+      out.push(Math.max(0, Math.min(1, v)));
+    }
+    return out;
+  }
+
+  // ---------- 几何：圆柱实例 ----------
+  function makeCylinder(segments) {
+    var pos = [], nor = [], y01 = [], idx = [];
+    var i, a, x, z, base;
+    for (i = 0; i <= segments; i++) {
+      a = i / segments * TAU; x = Math.cos(a); z = Math.sin(a);
+      base = pos.length / 3;
+      pos.push(x, -0.5, z, x, 0.5, z);
+      nor.push(x, 0, z, x, 0, z);
+      y01.push(0, 1);
+    }
+    for (i = 0; i < segments; i++) {
+      var b0 = i * 2, t0 = b0 + 1, b1 = b0 + 2, t1 = b0 + 3;
+      idx.push(b0, t0, b1, t0, t1, b1);
+    }
+    // 顶盖
+    var center = pos.length / 3;
+    pos.push(0, 0.5, 0); nor.push(0, 1, 0); y01.push(1);
+    for (i = 0; i <= segments; i++) {
+      a = i / segments * TAU; x = Math.cos(a); z = Math.sin(a);
+      pos.push(x, 0.5, z); nor.push(0, 1, 0); y01.push(1);
+    }
+    for (i = 0; i < segments; i++) idx.push(center, center + 1 + i, center + 2 + i);
+    return { pos: new Float32Array(pos), nor: new Float32Array(nor), y01: new Float32Array(y01), idx: new Uint16Array(idx) };
+  }
+
+  var cyl = makeCylinder(20);
+
+  function buffer(data, target) {
+    var b = gl.createBuffer();
+    gl.bindBuffer(target || gl.ARRAY_BUFFER, b);
+    gl.bufferData(target || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return b;
+  }
+
+  var cylVao = gl.createVertexArray();
+  gl.bindVertexArray(cylVao);
+  var vboPos = buffer(cyl.pos), vboNor = buffer(cyl.nor), vboY = buffer(cyl.y01);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboPos); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboNor); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboY); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer(cyl.idx, gl.ELEMENT_ARRAY_BUFFER));
+
+  // 实例数据：cellX, cellZ, height, r, g, b
+  var instances = [];
+  for (var row = 0; row < GRID; row++) {
+    for (var col = 0; col < GRID; col++) {
+      var nx = col / (GRID - 1) * 2 - 1;
+      var nz = row / (GRID - 1) * 2 - 1;
+      if (nx * nx + nz * nz > 1.0001) continue;
+      var n = fbm(nx * FIELD_R * NOISE_SCALE + 11.3, nz * FIELD_R * NOISE_SCALE * 0.65 + 7.1);
+      n = n * n;
+      var h = n * MAX_H + 0.04;
+      var t = (n * 0.08 * MAX_H + 0.5) % 1;
+      var rgb = palette(t);
+      instances.push(nx, nz, h, rgb[0], rgb[1], rgb[2]);
+    }
+  }
+  var instanceCount = instances.length / 6;
+  var instanceData = new Float32Array(instances);
+  var instBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, instanceData, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 24, 0); gl.vertexAttribDivisor(3, 1);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 24, 12); gl.vertexAttribDivisor(4, 1);
+  gl.bindVertexArray(null);
+
+  // ---------- 着色器 ----------
+  var pillarVs = [
+    '#version 300 es',
+    'precision highp float;',
+    'layout(location=0) in vec3 aPos;',
+    'layout(location=1) in vec3 aNormal;',
+    'layout(location=2) in float aY01;',
+    'layout(location=3) in vec2 aCell;',
+    'layout(location=4) in vec3 aColor;',
+    'uniform mat4 uVP;',
+    'uniform vec3 uEye;',
+    'uniform float uTime, uFieldR, uPylonR, uHeight, uBass, uBeat;',
+    'out vec3 vNormal, vColor, vWorld;',
+    'out float vFog, vTop;',
+    'void main(){',
+    '  float rad = length(aCell) * uFieldR;',
+    '  float ripple = sin(rad * 0.82 - uTime * 3.4) * uBeat * (0.55 + uBass * 0.8);',
+    '  float h = aHeight * uHeight + ripple;',
+    '  h = max(0.035, h);',
+    '  vec3 local = aPos;',
+    '  local.x *= uPylonR * (1.0 + uBass * 0.16);',
+    '  local.z *= uPylonR * (1.0 + uBass * 0.16);',
+    '  local.y = (local.y + 0.5) * h;',
+    '  vec3 world = vec3(aCell.x * uFieldR + local.x, local.y, aCell.y * uFieldR + local.z);',
+    '  vWorld = world; vNormal = aNormal; vTop = aY01;',
+    '  vColor = aColor * (0.86 + uBeat * 0.42);',
+    '  vFog = clamp((length(uEye - world) - 12.0) / 34.0, 0.0, 1.0);',
+    '  gl_Position = uVP * vec4(world, 1.0);',
+    '}'
+  ].join('\n');
+  // 补上实例高度属性（location 5）
+  pillarVs = pillarVs.replace('layout(location=4) in vec3 aColor;', 'layout(location=4) in vec3 aColor;\nlayout(location=5) in float aHeight;');
+
+  var pillarFs = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec3 vNormal, vColor, vWorld;',
+    'in float vFog, vTop;',
+    'uniform vec3 uEye;',
+    'uniform float uBass, uBeat;',
+    'out vec4 outColor;',
+    'void main(){',
+    '  vec3 N = normalize(vNormal);',
+    '  vec3 V = normalize(uEye - vWorld);',
+    '  vec3 L = normalize(vec3(0.55, 0.78, 0.42));',
+    '  float diff = max(dot(N, L), 0.0);',
+    '  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.2);',
+    '  vec3 H = normalize(L + V);',
+    '  float spec = pow(max(dot(N, H), 0.0), 34.0);',
+    '  vec3 col = vColor * (0.78 + diff * 1.75);',
+    '  col += vec3(1.0, 0.94, 0.86) * spec * (0.34 + uBeat * 0.42);',
+    '  col += vec3(0.34, 0.95, 0.84) * rim * (0.32 + uBass * 0.6 + uBeat * 0.5);',
+    '  col += vColor * vTop * 0.20;',
+    '  col = mix(col, vec3(0.027, 0.031, 0.055), vFog * 0.58);',
+    '  col = pow(max(col, vec3(0.0)), vec3(0.82));',
+    '  outColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  var groundVs = [
+    '#version 300 es',
+    'precision highp float;',
+    'layout(location=0) in vec3 aPos;',
+    'uniform mat4 uVP;',
+    'out vec3 vWorld;',
+    'void main(){ vWorld = aPos; gl_Position = uVP * vec4(aPos, 1.0); }'
+  ].join('\n');
+  var groundFs = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec3 vWorld;',
+    'uniform vec3 uEye;',
+    'uniform float uTime, uBass;',
+    'out vec4 outColor;',
+    'void main(){',
+    '  float r = length(vWorld.xz);',
+    '  float glow = exp(-r * 0.16) * (0.5 + uBass * 0.6);',
+    '  vec3 col = vec3(0.035, 0.043, 0.075) + vec3(0.03, 0.11, 0.12) * glow;',
+    '  float fog = clamp((length(uEye - vWorld) - 12.0) / 38.0, 0.0, 1.0);',
+    '  col = mix(col, vec3(0.027, 0.031, 0.055), fog * 0.9);',
+    '  outColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  var pPillar = program(pillarVs, pillarFs);
+  var pGround = program(groundVs, groundFs);
+
+  var uP = {
+    vp: gl.getUniformLocation(pPillar, 'uVP'),
+    eye: gl.getUniformLocation(pPillar, 'uEye'),
+    time: gl.getUniformLocation(pPillar, 'uTime'),
+    fieldR: gl.getUniformLocation(pPillar, 'uFieldR'),
+    pylonR: gl.getUniformLocation(pPillar, 'uPylonR'),
+    height: gl.getUniformLocation(pPillar, 'uHeight'),
+    bass: gl.getUniformLocation(pPillar, 'uBass'),
+    beat: gl.getUniformLocation(pPillar, 'uBeat')
+  };
+  var gP = {
+    vp: gl.getUniformLocation(pGround, 'uVP'),
+    eye: gl.getUniformLocation(pGround, 'uEye'),
+    time: gl.getUniformLocation(pGround, 'uTime'),
+    bass: gl.getUniformLocation(pGround, 'uBass')
+  };
+
+  // 高度属性单独一包，stride 24 里的 offset 8
+  var heightVao = gl.createVertexArray();
+  gl.bindVertexArray(heightVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboPos); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboNor); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vboY); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer(cyl.idx, gl.ELEMENT_ARRAY_BUFFER));
+  gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 24, 0); gl.vertexAttribDivisor(3, 1);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 24, 12); gl.vertexAttribDivisor(4, 1);
+  gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 1, gl.FLOAT, false, 24, 8); gl.vertexAttribDivisor(5, 1);
+  gl.bindVertexArray(null);
+
+  var groundVao = gl.createVertexArray();
+  gl.bindVertexArray(groundVao);
+  var s = 60;
+  var gbuf = buffer(new Float32Array([-s,0,-s, s,0,-s, -s,0,s, s,0,s]));
+  gl.bindBuffer(gl.ARRAY_BUFFER, gbuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  // ---------- 渲染状态 ----------
+  var proj = mat4(), view = mat4(), vp = mat4();
+  var w = 1, h = 1;
+  function resize() {
+    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+    h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+
+  var music = { level: 0, bass: 0, beat: 0, playing: false };
+  var time = 0;
+  var raf = null, last = 0;
+
+  function draw(now) {
+    raf = requestAnimationFrame(draw);
+    resize();
+    var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    time += dt;
+
+    var level = music.playing ? music.level : 0;
+    var bass = music.playing ? music.bass : 0;
+    var beat = music.playing ? music.beat : 0;
+
+    var shake = beat * 0.22;
+    var eye = isThumb ? [
+      -3.2 + Math.sin(time * 21) * shake,
+      8.2 - level * 0.5 + Math.cos(time * 17) * shake,
+      11.5 - level * 1.2 - bass * 0.3 + Math.sin(time * 13) * shake
+    ] : [
+      -4 + Math.sin(time * 21) * shake,
+      10.5 - level * 0.7 + Math.cos(time * 17) * shake,
+      15.5 - level * 1.9 - bass * 0.5 + Math.sin(time * 13) * shake
+    ];
+    perspective(proj, (isThumb ? 62 : 75) * Math.PI / 180, w / h, 0.1, 300);
+    lookAt(view, eye, [0, 1.4 + bass * 0.5, 0], [0, 1, 0]);
+    multiply(vp, proj, view);
+
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0.027, 0.031, 0.055, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+
+    gl.useProgram(pGround);
+    gl.uniformMatrix4fv(gP.vp, false, vp);
+    gl.uniform3fv(gP.eye, eye);
+    gl.uniform1f(gP.time, time);
+    gl.uniform1f(gP.bass, bass);
+    gl.bindVertexArray(groundVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    gl.useProgram(pPillar);
+    gl.uniformMatrix4fv(uP.vp, false, vp);
+    gl.uniform3fv(uP.eye, eye);
+    gl.uniform1f(uP.time, time);
+    gl.uniform1f(uP.fieldR, FIELD_R);
+    gl.uniform1f(uP.pylonR, PYLON_R);
+    gl.uniform1f(uP.height, 1 + level * 0.58 + bass * 0.34);
+    gl.uniform1f(uP.bass, bass);
+    gl.uniform1f(uP.beat, beat);
+    gl.bindVertexArray(heightVao);
+    gl.drawElementsInstanced(gl.TRIANGLES, cyl.idx.length, gl.UNSIGNED_SHORT, 0, instanceCount);
+
+    gl.bindVertexArray(null);
+  }
+
+  function start() { if (raf == null) { last = 0; raf = requestAnimationFrame(draw); } }
+  function stop() { if (raf != null) { cancelAnimationFrame(raf); raf = null; } last = 0; }
+
+  function applyMusic(d) {
+    d = d || {};
+    var n = function (v) { v = Number(v); return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; };
+    music.level = n(d.level); music.bass = n(d.bass); music.beat = n(d.beat);
+    music.playing = d.playing === true;
+    root.style.setProperty('--level', music.level.toFixed(3));
+    root.style.setProperty('--beat', (music.playing ? music.beat : 0).toFixed(3));
+  }
+
+  window.addEventListener('wallpapermusic', function (e) { applyMusic((e && e.detail) || {}); });
+  window.addEventListener('wallpaperpause', stop);
+  window.addEventListener('wallpaperresume', start);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+
+  if (/[?&]demo=1/.test(qs)) {
+    var tick = 0;
+    setInterval(function () {
+      tick++;
+      applyMusic({ level: 0.72, bass: 0.64, beat: tick % 7 === 0 ? 0.95 : 0, playing: true });
+    }, 90);
+  }
+  if (/[?&]debug=1/.test(qs)) window.__pylon = { setMusic: applyMusic, instances: instanceCount };
+
+  start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+Dandelion — 蒲公英
+Copyright (c) 2026 Cliff Pyles
+
+原作（MIT License）：
+https://codepen.io/editor/cliffpyles/pen/01a21e9d-6378-701a-94e8-4b1d03220c34
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+--------------------------------------------------------------------------
+壁纸版改造（Wallwhisper · 壁语）
+- 将原 CodePen Project 的 20 个 three.js / TSL 模块用 esbuild 打包为单文件，
+  three@0.187.0（MIT）已随包内置，运行时不依赖网络。
+- 去掉麦克风采样、手势拖拽、吹气/复生按钮与说明文字，并禁用自动吹气与复生，蒲公英始终完整。
+- 渲染限制为 30fps、DPR<=1.5、每颗种子 64 根绒毛；document.hidden 时停绘。
+
+改造部分同样依照上述 MIT 授权使用。

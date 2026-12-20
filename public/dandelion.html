@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  Dandelion 蒲公英 · 壁纸版
+  基于 Cliff Pyles 的 MIT 授权作品改造，原作：
+  https://codepen.io/editor/cliffpyles/pen/01a21e9d-6378-701a-94e8-4b1d03220c34
+  授权与改造说明见 ./dandelion/LICENSE.txt
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Dandelion 蒲公英 · 壁语</title>
+  <link rel="stylesheet" href="./dandelion/style.css">
+  <style>
+    /* 模块加载前的底色，避免首帧黑屏；加载完成后由 WebGL 场景覆盖 */
+    html, body { background: #0d1408; }
+    .stage-canvas { cursor: default; }
+    #startup-status {
+      position: fixed;
+      right: 14px;
+      bottom: 12px;
+      left: auto;
+      max-width: 60%;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <main id="app" class="stage">
+    <canvas class="stage-canvas" role="img" aria-label="金色夕照中的蒲公英，每颗种子颜色各不相同"></canvas>
+    <div class="stage-vignette"></div>
+    <p id="startup-status" class="startup-status" role="status"></p>
+  </main>
+  <!-- 传统脚本而非 ES module：打包版从 file:// 加载时 module 会被 CORS 拦截 -->
+  <script src="./dandelion/bundle.js"></script>
+</body>
+</html>

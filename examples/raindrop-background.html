@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雨夜玻璃 · Raindrop 背景效果</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+  body {
+    background: #05060c;
+    color: #eef3ff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  /* 雨滴玻璃层：整屏背景，内容都在它之上 */
+  #glass {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    z-index: 0; touch-action: none; cursor: crosshair;
+  }
+  #ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+  #ui button, #ui input, #ui select, #ui label, #ui .panel { pointer-events: auto; }
+
+  .hero {
+    position: absolute; left: clamp(28px, 7vw, 110px); top: 50%; transform: translateY(-50%);
+    max-width: 560px; text-shadow: 0 2px 24px rgba(0, 0, 0, .75);
+  }
+  .eyebrow { font-size: 11px; letter-spacing: .34em; color: rgba(190, 214, 255, .72); margin-bottom: 18px; }
+  .hero h1 { margin: 0 0 18px; font-size: clamp(38px, 6vw, 76px); font-weight: 300; letter-spacing: .12em; line-height: 1.1; }
+  .hero h1 span { font-weight: 600; }
+  .hero p { margin: 0; font-size: 14px; line-height: 2; color: rgba(226, 236, 255, .82); max-width: 420px; }
+  .glass-card {
+    margin-top: 34px; padding: 20px 24px; width: fit-content; max-width: 100%;
+    border-radius: 16px; border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(16, 22, 40, .30); backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .18);
+    font-size: 13px; line-height: 1.9; color: rgba(238, 244, 255, .92);
+  }
+  .glass-card b { font-weight: 600; color: #fff; }
+  .glass-card small { display: block; color: rgba(190, 210, 245, .72); font-size: 11px; letter-spacing: .04em; }
+
+  .hint {
+    position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+    font-size: 11px; letter-spacing: .12em; color: rgba(215, 228, 255, .62);
+    white-space: nowrap; text-shadow: 0 2px 12px rgba(0, 0, 0, .8);
+  }
+  .toggle {
+    position: absolute; right: 22px; top: 22px; padding: 9px 16px;
+    border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22);
+    background: rgba(12, 17, 32, .62); color: #eaf1ff; font-size: 12px;
+    letter-spacing: .08em; cursor: pointer; backdrop-filter: blur(10px);
+  }
+  .toggle:hover { background: rgba(36, 48, 78, .78); }
+  .panel {
+    position: absolute; right: 22px; top: 68px; width: 286px; max-height: calc(100% - 120px);
+    overflow: auto; padding: 16px 18px 18px; border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(10, 14, 28, .80); backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+  }
+  .panel[hidden] { display: none; }
+  .panel h2 { margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: .16em; color: #a9c4f5; }
+  .panel .group { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .09); }
+  .panel .group:first-of-type { margin-top: 0; border-top: 0; padding-top: 0; }
+  .panel .group > span { display: block; font-size: 10px; letter-spacing: .18em; color: rgba(169, 196, 245, .7); margin-bottom: 8px; }
+  .row { display: flex; align-items: center; gap: 10px; margin: 7px 0; font-size: 11px; color: rgba(230, 238, 255, .85); }
+  .row label { flex: 0 0 78px; }
+  .row input[type=range] { flex: 1; min-width: 0; accent-color: #8fb6ff; }
+  .row output { flex: 0 0 34px; text-align: right; font-variant-numeric: tabular-nums; color: #b9d1ff; }
+  .row.check { justify-content: space-between; }
+  .row.check input { accent-color: #8fb6ff; }
+  .row select, .row button, .panel .wide {
+    flex: 1; padding: 6px 8px; border-radius: 8px; font-size: 11px;
+    border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07); color: #eaf1ff;
+  }
+  .row button, .panel .wide { cursor: pointer; }
+  .row button:hover, .panel .wide:hover { background: rgba(255, 255, 255, .16); }
+  .panel .wide { display: block; width: 100%; margin-top: 10px; text-align: center; }
+  .credit { position: absolute; left: 24px; top: 24px; font-size: 10px; letter-spacing: .16em; color: rgba(190, 210, 245, .55); }
+  .fallback-note {
+    position: absolute; left: 50%; top: 20px; transform: translateX(-50%);
+    padding: 8px 14px; border-radius: 10px; background: rgba(40, 24, 24, .82);
+    font-size: 12px; color: #ffd9d9; display: none;
+  }
+  @media (max-width: 640px) {
+    .hero { left: 24px; right: 24px; top: 42%; }
+    .hero p { font-size: 12px; }
+    .hint { white-space: normal; text-align: center; width: 90%; }
+    .panel { right: 12px; left: 12px; width: auto; }
+  }
+</style>
+</head>
+<body>
+<canvas id="glass"></canvas>
+
+<div id="ui">
+  <div class="credit">RAINDROP / WEBGL BACKGROUND</div>
+  <button class="toggle" id="toggle" type="button">调参</button>
+
+  <div class="hero">
+    <div class="eyebrow">GLASS &nbsp;/&nbsp; RAIN &nbsp;/&nbsp; REFRACTION</div>
+    <h1>雨夜<span>玻璃</span></h1>
+    <p>水珠贴在玻璃上，积聚、停住，然后忽然滑落。透过它们看背后的霓虹，光被折射、被拉长，又被一层水雾揉散。</p>
+    <div class="glass-card">
+      <b>这是一层可以叠在任何页面下面的背景</b><br>
+      文字与卡片在玻璃之外，始终清晰可读。
+      <small>拖动鼠标擦玻璃 · 拖入图片换背景 · 右下角调参</small>
+    </div>
+  </div>
+
+  <div class="hint">拖动擦玻璃 &nbsp;·&nbsp; 拖入图片换背景 &nbsp;·&nbsp; 空格暂停 &nbsp;·&nbsp; H 隐藏界面 &nbsp;·&nbsp; R 清除擦痕</div>
+
+  <section class="panel" id="panel" hidden></section>
+  <div class="fallback-note" id="fallbackNote">当前环境没有可用的 WebGL，已切换为静态背景。</div>
+</div>
+
+<script>
+/**
+ * 雨夜玻璃背景 —— 单文件、零依赖。
+ *
+ * 视觉与算法参照 jeantimex/raindrop（WebGPU + WGSL，基于 Shadertoy「Heartfelt」
+ * by Martijn Steinrucken / BigWings）。这里用 WebGL1 / GLSL ES 1.00 复刻核心：
+ *   1. 网格化雨滴：每格一滴，列随机错位，避免排成直线；
+ *   2. Saw() 锯齿时间函数做出「粘住 → 突然滑落」的停走运动；
+ *   3. 两层不同尺度雨滴 + 一层凝结小水珠，制造景深；
+ *   4. 对 drop 高度场做有限差分求法线，用法线偏移 UV 折射背景；
+ *   5. 背景预生成 4 级模糊纹理，按 focus 在级间插值（等价于原作 mipmap 采样）；
+ *   6. rim light + 方向性 specular 让水珠有 3D 感；
+ *   7. 512×512 的擦除遮罩：拖动把玻璃擦干净，再随时间缓慢重新起雾。
+ *
+ * 原作采样真实背景纹理的 mip 链；本项目用 Canvas 2D 生成夜景背景（也可以拖入
+ * 自己的图片），因此无外部资源，file:// 直接打开即可运行。
+ *
+ * 反序 smoothstep 在 GLSL 里是未定义行为，下面全部改写为 1.0 - S(lo, hi, x)。
+ */
+(function () {
+  'use strict'
+
+  // ---- 可调参数（也可通过 window.RaindropBackground.setParams() 修改） ----
+  var CONFIG = {
+    rainAmount: 0.80,        // 雨量：决定三层雨滴的强度与整体雾度
+    dropSpeed: 0.75,         // 下落速度（CPU 侧累积，改速度不会跳帧）
+    sawProbability: 0.40,    // 停走概率：越大越多「粘住再滑落」
+    minBlur: 2.0,            // 雨滴内部 / 擦干净区域的最小模糊级
+    maxBlur: 6.0,            // 起雾玻璃的最大模糊级
+    refractionStrength: 0.30,// 折射位移强度
+    rimLightIntensity: 0.08, // 边缘光
+    specularIntensity: 0.15, // 高光
+    specularPower: 20.0,
+    lightningEnabled: true,
+    lightningIntensity: 0.30,
+    wiperEnabled: true,
+    brushSize: 0.10,         // 擦除笔刷半径（相对短边）
+    fadeSpeed: 0.15,         // 擦痕恢复速度
+    preset: 'neon'           // 程序化背景预设：neon / warm / cool
+  }
+
+  var VERT = [
+    'attribute vec2 aPos;',
+    'varying vec2 vUv;',
+    'void main() {',
+    '  vUv = aPos * 0.5 + 0.5;',
+    '  gl_Position = vec4(aPos, 0.0, 1.0);',
+    '}'
+  ].join('\n')
+
+  var FRAG = [
+    'precision highp float;',
+    'varying vec2 vUv;',
+    'uniform vec2 uRes;',
+    'uniform float uTime;',
+    'uniform float uDropTime;',
+    'uniform float uRain;',
+    'uniform float uSaw;',
+    'uniform float uRefract;',
+    'uniform float uMinBlur;',
+    'uniform float uMaxBlur;',
+    'uniform float uRim;',
+    'uniform float uSpec;',
+    'uniform float uSpecPow;',
+    'uniform float uLightningOn;',
+    'uniform float uLightning;',
+    'uniform float uWiperOn;',
+    'uniform sampler2D uBg0;',
+    'uniform sampler2D uBg1;',
+    'uniform sampler2D uBg2;',
+    'uniform sampler2D uBg3;',
+    'uniform sampler2D uWipe;',
+
+    'float S(float a, float b, float t) { return smoothstep(a, b, t); }',
+    'vec3 N13(float p) {',
+    '  vec3 p3 = fract(vec3(p) * vec3(0.1031, 0.11369, 0.13787));',
+    '  p3 += dot(p3, p3.yzx + 19.19);',
+    '  return fract(vec3((p3.x + p3.y) * p3.z, (p3.x + p3.z) * p3.y, (p3.y + p3.z) * p3.x));',
+    '}',
+    'float N(float t) { return fract(sin(t * 12345.564) * 7658.76); }',
+    // 尖峰脉冲：t 在 [0,b] 快速升起，之后缓慢落回 0
+    'float Saw(float b, float t) { return S(0.0, b, t) * (1.0 - S(b, 1.0, t)); }',
+
+    // 一层下落的雨滴：返回 (水滴遮罩, 拖尾遮罩)
+    'vec2 DropLayer2(vec2 uv, float t) {',
+    '  vec2 UV = uv;',
+    '  vec2 uvMod = uv; uvMod.y += t;',
+    '  vec2 a = vec2(6.0, 1.0);',
+    '  vec2 grid = a * 2.0;',
+    '  vec2 id = floor(uvMod * grid);',
+    '  uvMod.y += N(id.x);',                       // 列错位，打散横向对齐
+    '  id = floor(uvMod * grid);',
+    '  vec3 n = N13(id.x * 35.2 + id.y * 2376.1);',
+    '  vec2 st = fract(uvMod * grid) - vec2(0.5, 0.0);',
+    '  float x = n.x - 0.5;',
+    '  float y = UV.y * 20.0;',
+    '  float wiggle = sin(y + sin(y));',
+    '  x += wiggle * (0.5 - abs(x)) * (n.z - 0.5);',  // 左右摆动
+    '  x *= 0.7;',
+    '  float ti = fract(t / 0.75 + n.z);',
+    '  float useSaw = step(uSaw, n.y);',
+    '  float speed = 0.5 + n.x;',
+    '  float ySaw = (Saw(0.85, ti) - 0.5) * 0.9 + 0.5;',
+    '  float yLin = fract(ti * speed) * 0.9 + 0.05;',
+    '  y = mix(yLin, ySaw, useSaw);',
+    '  vec2 p = vec2(x, y);',
+    '  float d = length((st - p) * a.yx);',
+    '  float mainDrop = 1.0 - S(0.0, 0.4, d);',
+    '  float r = sqrt(1.0 - S(y, 1.0, st.y));',
+    '  float cd = abs(st.x - x);',
+    '  float e0 = 0.15 * r * r;',
+    '  float e1 = max(0.23 * r, e0 + 0.0001);',
+    '  float trail = 1.0 - S(e0, e1, cd);',
+    '  float trailFront = S(-0.02, 0.02, st.y - y);',   // 拖尾只在水滴上方
+    '  trail *= trailFront * r * r;',
+    '  float y2 = UV.y;',
+    '  float trail2 = 1.0 - S(0.0, max(0.2 * r, 0.0001), cd);',
+    '  float unused = max(0.0, sin(y2 * (1.0 - y2) * 120.0) - st.y) * trail2 * trailFront * n.z;',
+    '  y2 = fract(y2 * 10.0) + (st.y - 0.5);',
+    '  float dd = length(st - vec2(x, y2));',
+    '  float droplets = (1.0 - S(0.0, 0.3, dd)) * (0.10 + 0.90 * unused);', // 拖尾里的小水珠，别铺成满屏杂点
+    '  float m = mainDrop + droplets * r * trailFront;',
+    '  return vec2(m, trail);',
+    '}',
+
+    // 凝结在玻璃上的静态小水珠，随时间淡入淡出
+    'float StaticDrops(vec2 uv, float t) {',
+    '  vec2 uvMod = uv * 24.0;',
+    '  vec2 id = floor(uvMod);',
+    '  uvMod = fract(uvMod) - 0.5;',
+    '  vec3 n = N13(id.x * 107.45 + id.y * 3543.654);',
+    '  vec2 p = (n.xy - 0.5) * 0.7;',
+    '  float d = length(uvMod - p);',
+    '  float fade = Saw(0.010, fract(t + n.z));',
+    '  return (1.0 - S(0.0, 0.3, d)) * fract(n.z * 10.0) * fade;',
+    '}',
+
+    'vec2 Drops(vec2 uv, float t, float l0, float l1, float l2) {',
+    '  float s = StaticDrops(uv, t) * l0;',
+    '  vec2 m1 = DropLayer2(uv, t) * l1;',
+    '  vec2 m2 = DropLayer2(uv * 1.85, t) * l2;',  // 第二层更细密，显得更远
+    '  float c = S(0.3, 1.0, s + m1.x + m2.x);',    // 阈值锐化边缘
+    '  return vec2(c, max(m1.y, m2.y));',
+    '}',
+
+    // 4 级预模糊纹理：blur 0..6 映射到 0..3 级，级间线性插值 ≈ mipmap 采样
+    'vec3 BgSample(vec2 uv, float blur) {',
+    '  float b = clamp(blur / 6.0, 0.0, 1.0) * 3.0;',
+    '  vec3 c = texture2D(uBg0, uv).rgb;',
+    '  c = mix(c, texture2D(uBg1, uv).rgb, clamp(b, 0.0, 1.0));',
+    '  c = mix(c, texture2D(uBg2, uv).rgb, clamp(b - 1.0, 0.0, 1.0));',
+    '  c = mix(c, texture2D(uBg3, uv).rgb, clamp(b - 2.0, 0.0, 1.0));',
+    '  return c;',
+    '}',
+
+    'void main() {',
+    '  vec2 uv = vUv; uv.y = 1.0 - uv.y;',          // y 向下，雨往下落
+    '  vec2 centered = (uv - 0.5) * vec2(uRes.x / uRes.y, 1.0);',
+    '  float t = uTime * 0.2;',
+    '  float dropT = uDropTime * 0.2;',
+    '  float rain = uRain;',
+    '  float maxBlur = mix(uMinBlur, uMaxBlur, clamp(rain, 0.0, 1.0));',
+    '  float l0 = S(-0.5, 1.0, rain) * 1.0;',
+    '  float l1 = S(0.25, 0.75, rain);',
+    '  float l2 = S(0.0, 0.5, rain);',
+    '  float wipe = texture2D(uWipe, uv).r * uWiperOn;',
+    '  vec2 c = Drops(centered, dropT, l0, l1, l2);',
+    '  float baseMask = c.x * (1.0 - wipe);',
+    '  vec2 e = vec2(0.002, 0.0);',
+    // 有限差分求高度场梯度 = 水滴表面法线
+    '  float cx = Drops(centered + e, dropT, l0, l1, l2).x * (1.0 - wipe);',
+    '  float cy = Drops(centered + e.yx, dropT, l0, l1, l2).x * (1.0 - wipe);',
+    '  vec2 n = vec2(cx - baseMask, cy - baseMask);',
+    '  float focus = mix(maxBlur - c.y * 1.5 * (1.0 - wipe), uMinBlur, S(0.1, 0.2, baseMask));',
+    '  focus = mix(focus, 0.0, wipe);',   // 擦过的地方回到完全清晰的背景
+    '  vec3 col = BgSample(uv + n * uRefract, focus);',
+    '  float rim = S(0.3, 0.8, length(n) * 30.0) * baseMask * uRim;',
+    '  col += vec3(rim);',
+    '  vec2 lightDir = normalize(vec2(-0.5, -0.8));',
+    '  float spec = pow(max(0.0, dot(normalize(n + vec2(0.0001)), lightDir)), uSpecPow) * baseMask * uSpec;',
+    '  col += vec3(spec);',
+    // 擦净处水雾褪去：除了水珠消失、背景变清晰，再给一点透亮反馈
+    '  col = mix(col, col * 1.12 + vec3(0.012), wipe * 0.8);',
+    '  float colFade = sin(uTime * 0.1) * 0.5 + 0.5;',
+    '  col *= mix(vec3(1.0), vec3(0.90, 0.95, 1.05), colFade * 0.2);',
+    '  if (uLightningOn > 0.5) {',
+    '    float lt = uTime * 0.5;',
+    '    float lightning = sin(lt * sin(lt * 10.0));',
+    '    lightning *= pow(max(0.0, sin(lt + sin(lt))), 10.0);',
+    '    col *= (1.0 + lightning * uLightning);',
+    '  }',
+    '  vec2 vig = uv - 0.5;',
+    '  col *= (1.0 - dot(vig, vig) * 0.38);',
+    '  col *= S(0.0, 1.2, uTime);',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n')
+
+  var canvas = document.getElementById('glass')
+  var gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false })
+    || canvas.getContext('experimental-webgl', { alpha: false, antialias: false, depth: false, stencil: false })
+
+  var status = { ok: false, reason: '', frames: 0, glError: 0, shaderLog: '', background: CONFIG.preset, wipes: 0 }
+  window.__rainStatus = status
+
+  // ---------------- 程序化夜景背景 ----------------
+  var PALETTES = {
+    neon: { top: [14, 14, 36], bottom: [68, 30, 82], fog: [132, 68, 156], lights: [[255, 150, 70], [255, 226, 160], [255, 150, 70], [110, 160, 255], [255, 90, 110]] },
+    warm: { top: [24, 18, 30], bottom: [102, 54, 38], fog: [184, 108, 58], lights: [[255, 176, 90], [255, 224, 168], [255, 130, 70], [190, 200, 255]] },
+    cool: { top: [10, 20, 38], bottom: [28, 66, 92], fog: [56, 124, 166], lights: [[140, 200, 255], [220, 240, 255], [90, 150, 255], [255, 190, 130]] }
+  }
+
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed)
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+      return ((t ^ t >>> 14) >>> 0) / 4294967296
+    }
+  }
+  function rgb(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')' }
+
+  /**
+   * Canvas 2D 画一张雨夜霓虹景：渐变夜空 + 柔和光柱 + bokeh 光斑 + 湿地反光。
+   * 全部用渐变 / 椭圆，不画硬边矩形 —— 背景要被糊到 2~3 级，任何直角轮廓
+   * 都会在模糊后变成显眼的方块色块。
+   */
+  function drawNightScene(ctx, w, h, preset) {
+    var P = PALETTES[preset] || PALETTES.neon
+    var r = rng(preset === 'warm' ? 7321 : preset === 'cool' ? 9127 : 4271)
+    var g = ctx.createLinearGradient(0, 0, 0, h)
+    g.addColorStop(0, rgb(P.top, 1)); g.addColorStop(0.62, rgb(P.bottom, 1)); g.addColorStop(1, rgb(P.fog, 0.65))
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h)
+
+    // 地平线暖雾
+    var hg = ctx.createRadialGradient(w * 0.52, h * 0.72, 0, w * 0.52, h * 0.72, w * 0.65)
+    hg.addColorStop(0, rgb(P.fog, 0.45)); hg.addColorStop(1, rgb(P.fog, 0))
+    ctx.fillStyle = hg; ctx.fillRect(0, 0, w, h)
+
+    // 远景竖向柔光柱：非等比缩放的径向渐变，边缘永远柔和
+    ctx.globalCompositeOperation = 'lighter'
+    for (var c = 0; c < 22; c++) {
+      var cx = r() * w, cy = h * (0.28 + r() * 0.58)
+      var cw = (12 + r() * 26) * (w / 1280 + 0.35)
+      var ch = 2.2 + r() * 3.2
+      var cc = P.lights[Math.floor(r() * P.lights.length)]
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ch)
+      var cg = ctx.createRadialGradient(0, 0, 0, 0, 0, cw)
+      cg.addColorStop(0, rgb(cc, 0.14 + r() * 0.18))
+      cg.addColorStop(1, rgb(cc, 0))
+      ctx.fillStyle = cg
+      ctx.beginPath(); ctx.arc(0, 0, cw, 0, Math.PI * 2); ctx.fill()
+      ctx.restore()
+    }
+
+    // 散景光源：圆形柔光斑，被雨滴折射后会拉出有趣的形变
+    var lamps = []
+    for (var i = 0; i < 34; i++) {
+      var lx = r() * w, ly = h * (0.18 + r() * 0.66)
+      var rad = (14 + r() * 56) * (w / 1280 + 0.35)
+      var lc2 = P.lights[Math.floor(r() * P.lights.length)]
+      var rg = ctx.createRadialGradient(lx, ly, 0, lx, ly, rad)
+      rg.addColorStop(0, rgb(lc2, 0.70 + r() * 0.30))
+      rg.addColorStop(0.35, rgb(lc2, 0.26))
+      rg.addColorStop(1, rgb(lc2, 0))
+      ctx.fillStyle = rg
+      ctx.beginPath(); ctx.arc(lx, ly, rad, 0, Math.PI * 2); ctx.fill()
+      lamps.push([lx, ly, rad, lc2])
+    }
+
+    // 湿地反光：扁椭圆光晕，代替原来的硬边光带
+    for (var k = 0; k < lamps.length; k++) {
+      var L = lamps[k]
+      var gy = h * (0.80 + r() * 0.16)
+      ctx.save(); ctx.translate(L[0], gy); ctx.scale(1, 0.26)
+      var gg = ctx.createRadialGradient(0, 0, 0, 0, 0, L[2] * 0.9)
+      gg.addColorStop(0, rgb(L[3], 0.18)); gg.addColorStop(1, rgb(L[3], 0))
+      ctx.fillStyle = gg
+      ctx.beginPath(); ctx.arc(0, 0, L[2] * 0.9, 0, Math.PI * 2); ctx.fill()
+      ctx.restore()
+    }
+    ctx.globalCompositeOperation = 'source-over'
+    var ground = ctx.createLinearGradient(0, h * 0.76, 0, h)
+    ground.addColorStop(0, 'rgba(6,8,18,0)'); ground.addColorStop(1, 'rgba(4,6,14,0.45)')
+    ctx.fillStyle = ground; ctx.fillRect(0, h * 0.76, w, h * 0.24)
+
+    // 细颗粒，避免大面积渐变色带
+    for (var q = 0; q < 2600; q++) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (r() * 0.035).toFixed(3) + ')'
+      ctx.fillRect(r() * w, r() * h, 1, 1)
+    }
+  }
+
+  /**
+   * 4 级模糊背景，等价于原作 mipmap 链的 0 / 1 / 2 / 3 级。
+   * 优先用 canvas 的高斯 filter（Chromium / Firefox / Safari 均支持）：一次性把图
+   * 缩到 4% 再放大会把圆形光斑变成硬边方块，观感很差。filter 不可用时退回
+   * 「逐级降采样 + 逐级放回」的迭代平滑，至少不会留下大色块。
+   */
+  function makeBlurLevels(src, w, h) {
+    var radii = [0, 2, 8, 24]
+    return radii.map(function (radius, i) {
+      if (i === 0) return src
+      var out = document.createElement('canvas'); out.width = w; out.height = h
+      var oc = out.getContext('2d')
+      oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = 'high'
+      if ('filter' in oc) {
+        // 源图略微外扩再糊，避免 blur 把四边吃成透明
+        var pad = radius * 2
+        oc.filter = 'blur(' + radius + 'px)'
+        oc.drawImage(src, -pad, -pad, w + pad * 2, h + pad * 2)
+        oc.filter = 'none'
+      } else {
+        var sw = Math.max(2, Math.round(w * [1, 0.5, 0.25, 0.125][i]))
+        var sh = Math.max(2, Math.round(h * [1, 0.5, 0.25, 0.125][i]))
+        var small = document.createElement('canvas'); small.width = sw; small.height = sh
+        var sc = small.getContext('2d')
+        sc.imageSmoothingEnabled = true; sc.imageSmoothingQuality = 'high'
+        sc.drawImage(src, 0, 0, sw, sh)
+        for (var pass = 0; pass < 3; pass++) {
+          oc.clearRect(0, 0, w, h)
+          oc.drawImage(small, 0, 0, w, h)
+          sc.clearRect(0, 0, sw, sh)
+          sc.drawImage(out, 0, 0, sw, sh)
+        }
+        oc.clearRect(0, 0, w, h)
+        oc.drawImage(small, 0, 0, w, h)
+      }
+      return out
+    })
+  }
+
+  if (!gl) {
+    status.reason = 'no-webgl'
+    document.getElementById('fallbackNote').style.display = 'block'
+    // 静态降级：把程序化夜景直接铺成 CSS 背景
+    var fb = document.createElement('canvas'); fb.width = 1280; fb.height = 720
+    drawNightScene(fb.getContext('2d'), 1280, 720, CONFIG.preset)
+    document.body.style.backgroundImage = 'url(' + fb.toDataURL('image/jpeg', 0.86) + ')'
+    document.body.style.backgroundSize = 'cover'
+    canvas.style.display = 'none'
+    return
+  }
+
+  // ---------------- WebGL 初始化 ----------------
+  function compile(type, src) {
+    var s = gl.createShader(type)
+    gl.shaderSource(s, src); gl.compileShader(s)
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      var log = gl.getShaderInfoLog(s)
+      gl.deleteShader(s)
+      throw new Error(log || 'shader compile failed')
+    }
+    return s
+  }
+
+  var program
+  try {
+    var vs = compile(gl.VERTEX_SHADER, VERT)
+    var fs = compile(gl.FRAGMENT_SHADER, FRAG)
+    program = gl.createProgram()
+    gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
+    gl.deleteShader(vs); gl.deleteShader(fs)
+  } catch (err) {
+    status.reason = 'compile'; status.shaderLog = String(err.message || err)
+    document.getElementById('fallbackNote').style.display = 'block'
+    document.getElementById('fallbackNote').textContent = '着色器编译失败：' + status.shaderLog
+    return
+  }
+  gl.useProgram(program)
+
+  var buffer = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+  var aPos = gl.getAttribLocation(program, 'aPos')
+  gl.enableVertexAttribArray(aPos)
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0)
+
+  var U = {}
+  ;['uRes', 'uTime', 'uDropTime', 'uRain', 'uSaw', 'uRefract', 'uMinBlur', 'uMaxBlur',
+    'uRim', 'uSpec', 'uSpecPow', 'uLightningOn', 'uLightning', 'uWiperOn',
+    'uBg0', 'uBg1', 'uBg2', 'uBg3', 'uWipe'].forEach(function (k) { U[k] = gl.getUniformLocation(program, k) })
+  function f1(k, v) { if (U[k]) gl.uniform1f(U[k], v) }
+
+  function makeTexture(unit) {
+    var tex = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)  // 不用 mipmap，NPOT 也能用
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    return tex
+  }
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)  // 让纹理 v=0 对应图片顶部 / 屏幕顶部
+  var bgTextures = [makeTexture(0), makeTexture(1), makeTexture(2), makeTexture(3)]
+  var wipeTexture = makeTexture(4)
+  for (var ti = 0; ti < 5; ti++) {
+    var loc = ti < 4 ? U['uBg' + ti] : U.uWipe
+    if (loc) gl.uniform1i(loc, ti)
+  }
+
+  // ---------------- 背景纹理 ----------------
+  var BG_W = 1280, BG_H = 720
+  var customImage = null
+  var bgBase = document.createElement('canvas')
+  bgBase.width = BG_W; bgBase.height = BG_H
+
+  function fitBackground() {
+    var a = window.innerWidth / Math.max(1, window.innerHeight)
+    BG_W = 1280
+    BG_H = Math.max(360, Math.min(1280, Math.round(1280 / a)))
+    bgBase.width = BG_W; bgBase.height = BG_H
+  }
+
+  function paintBackground() {
+    var ctx = bgBase.getContext('2d')
+    ctx.clearRect(0, 0, BG_W, BG_H)
+    if (customImage) {
+      var s = Math.max(BG_W / customImage.width, BG_H / customImage.height)
+      var w = customImage.width * s, h = customImage.height * s
+      ctx.drawImage(customImage, (BG_W - w) / 2, (BG_H - h) / 2, w, h)
+    } else {
+      drawNightScene(ctx, BG_W, BG_H, CONFIG.preset)
+    }
+    var levels = makeBlurLevels(bgBase, BG_W, BG_H)
+    for (var i = 0; i < 4; i++) {
+      gl.activeTexture(gl.TEXTURE0 + i)
+      gl.bindTexture(gl.TEXTURE_2D, bgTextures[i])
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, levels[i])
+    }
+    status.background = customImage ? 'custom' : CONFIG.preset
+  }
+
+  // ---------------- 擦玻璃遮罩 ----------------
+  var WIPE_SIZE = 512
+  var wipeCanvas = document.createElement('canvas')
+  wipeCanvas.width = wipeCanvas.height = WIPE_SIZE
+  var wctx = wipeCanvas.getContext('2d')
+  function clearWipe() {
+    wctx.globalCompositeOperation = 'source-over'
+    wctx.fillStyle = '#000'; wctx.fillRect(0, 0, WIPE_SIZE, WIPE_SIZE)
+    wipeDirty = true
+  }
+  var wipeDirty = true
+  clearWipe()
+  gl.activeTexture(gl.TEXTURE0 + 4)
+  gl.bindTexture(gl.TEXTURE_2D, wipeTexture)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wipeCanvas)
+
+  function wipeStroke(x, y, px, py) {
+    status.wipes++
+    var radius = Math.max(8, CONFIG.brushSize * WIPE_SIZE)
+    var dist = Math.hypot(x - px, y - py)
+    var steps = Math.max(1, Math.ceil(dist / (radius * 0.35)))
+    for (var i = 0; i <= steps; i++) {
+      var cx = px + (x - px) * (i / steps), cy = py + (y - py) * (i / steps)
+      var g = wctx.createRadialGradient(cx, cy, 0, cx, cy, radius)
+      g.addColorStop(0, 'rgba(255,255,255,1)')
+      g.addColorStop(0.65, 'rgba(255,255,255,0.92)')
+      g.addColorStop(1, 'rgba(255,255,255,0)')
+      wctx.fillStyle = g
+      wctx.beginPath(); wctx.arc(cx, cy, radius, 0, Math.PI * 2); wctx.fill()
+    }
+    wipeDirty = true
+  }
+  function fadeWipe(dt) {
+    var a = Math.min(1, CONFIG.fadeSpeed * dt)
+    if (a <= 0) return
+    wctx.globalCompositeOperation = 'source-over'
+    wctx.fillStyle = 'rgba(0,0,0,' + a + ')'
+    wctx.fillRect(0, 0, WIPE_SIZE, WIPE_SIZE)
+    wipeDirty = true
+  }
+  function uploadWipe() {
+    if (!wipeDirty) return
+    gl.activeTexture(gl.TEXTURE0 + 4)
+    gl.bindTexture(gl.TEXTURE_2D, wipeTexture)
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, wipeCanvas)
+    wipeDirty = false
+  }
+
+  var dragging = false, lastPoint = null
+  function pointOf(ev) {
+    var rect = canvas.getBoundingClientRect()
+    return [((ev.clientX - rect.left) / rect.width) * WIPE_SIZE,
+            ((ev.clientY - rect.top) / rect.height) * WIPE_SIZE]
+  }
+  canvas.addEventListener('pointerdown', function (ev) {
+    if (!CONFIG.wiperEnabled) return
+    dragging = true; lastPoint = pointOf(ev)
+    wipeStroke(lastPoint[0], lastPoint[1], lastPoint[0], lastPoint[1])
+    canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId)
+  })
+  canvas.addEventListener('pointermove', function (ev) {
+    if (!dragging || !lastPoint) return
+    var p = pointOf(ev)
+    wipeStroke(p[0], p[1], lastPoint[0], lastPoint[1])
+    lastPoint = p
+  })
+  ;['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) {
+    canvas.addEventListener(name, function () { dragging = false; lastPoint = null })
+  })
+
+  // ---------------- 尺寸 / 渲染循环 ----------------
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.25)
+    var scale = Math.min(dpr, 1600 / Math.max(window.innerWidth, window.innerHeight))
+    var w = Math.max(2, Math.round(window.innerWidth * scale))
+    var h = Math.max(2, Math.round(window.innerHeight * scale))
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h
+      gl.viewport(0, 0, w, h)
+      gl.uniform2f(U.uRes, w, h)
+    }
+    fitBackground()
+    paintBackground()
+  }
+
+  var time = 0, dropTime = 0, last = 0, lastDraw = 0, paused = false, raf = 0
+  function draw() {
+    gl.activeTexture(gl.TEXTURE0)
+    uploadWipe()
+    f1('uTime', time)
+    f1('uDropTime', dropTime)
+    f1('uRain', CONFIG.rainAmount)
+    f1('uSaw', CONFIG.sawProbability)
+    f1('uRefract', CONFIG.refractionStrength)
+    f1('uMinBlur', CONFIG.minBlur)
+    f1('uMaxBlur', CONFIG.maxBlur)
+    f1('uRim', CONFIG.rimLightIntensity)
+    f1('uSpec', CONFIG.specularIntensity)
+    f1('uSpecPow', CONFIG.specularPower)
+    f1('uLightningOn', CONFIG.lightningEnabled ? 1 : 0)
+    f1('uLightning', CONFIG.lightningIntensity)
+    f1('uWiperOn', CONFIG.wiperEnabled ? 1 : 0)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    status.frames++
+    status.glError = gl.getError()
+    status.ok = status.glError === 0 && status.frames > 0
+  }
+
+  /** 手动推进一帧：嵌入外部渲染循环 / 自动化测试时可绕过 rAF */
+  function tick(step) {
+    if (!paused) {
+      time += step
+      dropTime += step * CONFIG.dropSpeed   // 累积式：改速度不会让雨滴瞬移
+      fadeWipe(step)
+    }
+    draw()
+  }
+
+  function frame(ms) {
+    raf = requestAnimationFrame(frame)
+    if (document.hidden) { last = ms; lastDraw = ms; return }
+    last = ms
+    if (ms - lastDraw < 1000 / 30) return   // 30fps 节流，背景效果不必满帧
+    var step = Math.min((ms - lastDraw) / 1000, 0.1)
+    lastDraw = ms
+    tick(step)
+  }
+
+  var resizeTimer = 0
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer)
+    resizeTimer = setTimeout(resize, 160)
+  })
+
+  // ---------------- 控制面板 ----------------
+  var SCHEMA = [
+    { name: '雨', items: [
+      ['rainAmount', '雨量', 0, 2, 0.01], ['dropSpeed', '速度', 0.1, 2, 0.05], ['sawProbability', '停走概率', 0, 1, 0.01]
+    ] },
+    { name: '玻璃', items: [
+      ['minBlur', '最小模糊', 0, 6, 0.1], ['maxBlur', '最大模糊', 0, 10, 0.1],
+      ['refractionStrength', '折射', 0, 2, 0.01]
+    ] },
+    { name: '光影', items: [
+      ['rimLightIntensity', '边缘光', 0, 0.5, 0.01], ['specularIntensity', '高光', 0, 0.5, 0.01],
+      ['specularPower', '高光锐度', 5, 50, 1]
+    ] },
+    { name: '擦玻璃', items: [
+      ['brushSize', '笔刷大小', 0.02, 0.2, 0.01], ['fadeSpeed', '起雾速度', 0.02, 0.6, 0.01]
+    ] }
+  ]
+
+  var panel = document.getElementById('panel')
+  var html = '<h2>参数 · PARAMETERS</h2>'
+  SCHEMA.forEach(function (group) {
+    html += '<div class="group"><span>' + group.name + '</span>'
+    group.items.forEach(function (it) {
+      html += '<div class="row"><label>' + it[1] + '</label>' +
+        '<input type="range" data-key="' + it[0] + '" min="' + it[2] + '" max="' + it[3] + '" step="' + it[4] + '" value="' + CONFIG[it[0]] + '">' +
+        '<output data-out="' + it[0] + '">' + Number(CONFIG[it[0]]).toFixed(2) + '</output></div>'
+    })
+    html += '</div>'
+  })
+  html += '<div class="group"><span>效果</span>' +
+    '<div class="row check"><label for="cLightning">闪电</label><input type="checkbox" id="cLightning" data-bool="lightningEnabled"' + (CONFIG.lightningEnabled ? ' checked' : '') + '></div>' +
+    '<div class="row check"><label for="cWiper">允许擦玻璃</label><input type="checkbox" id="cWiper" data-bool="wiperEnabled"' + (CONFIG.wiperEnabled ? ' checked' : '') + '></div>' +
+    '<div class="row"><label>闪电亮度</label><input type="range" data-key="lightningIntensity" min="0" max="1" step="0.01" value="' + CONFIG.lightningIntensity + '"><output data-out="lightningIntensity">' + CONFIG.lightningIntensity.toFixed(2) + '</output></div>' +
+    '</div>'
+  html += '<div class="group"><span>背景</span>' +
+    '<div class="row"><select id="preset">' +
+      '<option value="neon">霓虹夜景</option><option value="warm">暖色街灯</option><option value="cool">冷雨蓝调</option>' +
+    '</select></div>' +
+    '<button class="wide" id="pickImage" type="button">选择本地图片…</button>' +
+    '<button class="wide" id="resetBg" type="button">恢复程序化背景</button>' +
+    '<button class="wide" id="resetAll" type="button">恢复默认参数</button>' +
+    '</div>'
+  panel.innerHTML = html
+  document.getElementById('preset').value = CONFIG.preset
+
+  panel.addEventListener('input', function (ev) {
+    var key = ev.target.getAttribute('data-key')
+    if (key) {
+      CONFIG[key] = parseFloat(ev.target.value)
+      var out = panel.querySelector('[data-out="' + key + '"]')
+      if (out) out.textContent = CONFIG[key].toFixed(2)
+    }
+    var bool = ev.target.getAttribute('data-bool')
+    if (bool) CONFIG[bool] = ev.target.checked
+  })
+  panel.addEventListener('change', function (ev) {
+    if (ev.target.id === 'preset') {
+      CONFIG.preset = ev.target.value
+      customImage = null
+      paintBackground()
+    }
+  })
+
+  var fileInput = document.createElement('input')
+  fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none'
+  document.body.appendChild(fileInput)
+  function loadFile(file) {
+    if (!file || !/^image\//.test(file.type)) return
+    var url = URL.createObjectURL(file)
+    var img = new Image()
+    img.onload = function () {
+      customImage = img
+      URL.revokeObjectURL(url)
+      paintBackground()
+    }
+    img.onerror = function () { URL.revokeObjectURL(url) }
+    img.src = url
+  }
+  fileInput.addEventListener('change', function () { loadFile(fileInput.files && fileInput.files[0]); fileInput.value = '' })
+  document.getElementById('pickImage').addEventListener('click', function () { fileInput.click() })
+  document.getElementById('resetBg').addEventListener('click', function () { customImage = null; paintBackground() })
+  document.getElementById('resetAll').addEventListener('click', function () {
+    Object.keys(DEFAULTS).forEach(function (k) { CONFIG[k] = DEFAULTS[k] })
+    panel.querySelectorAll('[data-key]').forEach(function (el) { el.value = CONFIG[el.getAttribute('data-key')] })
+    panel.querySelectorAll('[data-out]').forEach(function (el) { el.textContent = Number(CONFIG[el.getAttribute('data-out')]).toFixed(2) })
+    panel.querySelectorAll('[data-bool]').forEach(function (el) { el.checked = !!CONFIG[el.getAttribute('data-bool')] })
+    document.getElementById('preset').value = CONFIG.preset
+  })
+  var DEFAULTS = JSON.parse(JSON.stringify(CONFIG))
+
+  window.addEventListener('dragover', function (ev) { ev.preventDefault() })
+  window.addEventListener('drop', function (ev) {
+    ev.preventDefault()
+    loadFile(ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0])
+  })
+
+  document.getElementById('toggle').addEventListener('click', function () {
+    panel.hidden = !panel.hidden
+    this.textContent = panel.hidden ? '调参' : '收起'
+  })
+  var ui = document.getElementById('ui')
+  window.addEventListener('keydown', function (ev) {
+    if (ev.code === 'Space') { ev.preventDefault(); paused = !paused; }
+    else if (ev.key === 'h' || ev.key === 'H') ui.style.display = ui.style.display === 'none' ? '' : 'none'
+    else if (ev.key === 'r' || ev.key === 'R') clearWipe()
+  })
+
+  // ---------------- 对外接口（可作为其它页面的背景层嵌入） ----------------
+  window.RaindropBackground = {
+    config: CONFIG,
+    setParams: function (p) {
+      Object.keys(p || {}).forEach(function (k) { if (k in CONFIG) CONFIG[k] = p[k] })
+      if (p && p.preset && !customImage) paintBackground()   // 换预设要重画背景纹理
+    },
+    setBackgroundImage: function (img) { customImage = img; paintBackground() },
+    clearWipe: clearWipe,
+    wipeLine: function (x0, y0, x1, y1) {
+      wipeStroke(x1 * WIPE_SIZE, y1 * WIPE_SIZE, x0 * WIPE_SIZE, y0 * WIPE_SIZE)
+    },
+    tick: tick,
+    /** 读取当前帧某点像素（归一化坐标，y 向下），供外部取色 / 自检 */
+    samplePixel: function (x, y) {
+      var px = new Uint8Array(4)
+      var pxX = Math.max(0, Math.min(canvas.width - 1, Math.round(x * canvas.width)))
+      var pxY = Math.max(0, Math.min(canvas.height - 1, Math.round((1 - y) * canvas.height)))
+      gl.readPixels(pxX, pxY, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+      return [px[0], px[1], px[2], px[3]]
+    },
+    pause: function () { paused = true },
+    resume: function () { paused = false },
+    destroy: function () { cancelAnimationFrame(raf) },
+    status: function () { return status }
+  }
+
+  resize()
+  raf = requestAnimationFrame(frame)
+})()
+</script>
+</body>
+</html>

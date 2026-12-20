@@ -24,3 +24,31 @@ pnpm-debug.log*
 
 #Electron-builder output
 /dist_electron
+# electron-vite build output
+/out
+# 体积验证 / 临时构建产物（不入库）
+/dist_opt_*
+/dist_build_*
+/dist_verify*
+/out_*
+/wallpaper-helper/__pycache__/
+
+# 授权激活私钥：仅发行方持有，绝不入库、也不随安装包发布
+/scripts/license-private.pem
+# 本地预览 / 智能体工作区 / 构建与语法检查临时产物（不入库）
+/.layout-preview
+/.workbuddy
+/.sc_dir
+/.syntax_check
+/dist_electron_store
+/dist_new
+*.miora
+/electron.vite.config.mjs.*.mjs
+
+# Catchlight 模型拆分中间产物（可重跑推理脚本生成，成品模型在 public/models/linai.clm）
+/scripts/catchlight-build/*.clm
+/scripts/catchlight-build/optimized*/
+/scripts/catchlight-build/linai-layers/
+/scripts/catchlight-build/layers_raw/
+/scripts/catchlight-build/drawing*.png
+/scripts/catchlight-build/recomposed.png

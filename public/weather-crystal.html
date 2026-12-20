@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Weather Crystal · 天气水晶球</title>
+<!--
+  「天气水晶球」网页壁纸（原创；天气联动契约与 seasons-clock 一致）
+
+  与壁语的契约：
+  - 纯本地静态页，零外链（字体全用本机、噪点用 data-URI 平铺），不发起任何网络请求；
+  - 球内场景由「当前天气 + 当前时刻」决定：雪→雪景、雨→雨、雷暴/冰雹→雷雨带闪电、
+    阴/雾→多云、晴/局部多云再按月份估算的日出日落切 白天 / 落日 / 夜晚；
+  - 温度来自宿主注入的 wallpaperweather（detail.weather.temperature，摄氏度），
+    数字滚动到位，默认 °C，点击球体可切 °F；
+  - 30fps、dpr<=1.5、wallpaperpause/resume、visibilitychange、resize 全部遵循壁纸规范，
+    不常驻多余定时器（只有 1 分钟一次的时钟与换景复核）。
+-->
+<style>
+  :root {
+    --bg-top: #05080f;
+    --bg-bottom: #0a111a;
+    --halo: rgba(120, 170, 220, 0.14);
+    --ink: rgba(236, 245, 255, 0.94);
+    --ink-dim: rgba(176, 198, 222, 0.60);
+    --orb: 520px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #05080f;
+  }
+  body {
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    cursor: default;
+  }
+
+  /* ---------- 背景 ---------- */
+  .sky {
+    position: fixed; inset: 0;
+    background: linear-gradient(176deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    transition: background 1.6s ease;
+  }
+  .sky::before {
+    content: "";
+    position: absolute; left: 50%; top: 44%;
+    width: 96vmin; height: 96vmin; transform: translate(-50%, -50%);
+    background: radial-gradient(circle, var(--halo) 0%, rgba(0, 0, 0, 0) 64%);
+    transition: background 1.6s ease;
+    pointer-events: none;
+  }
+  .sky::after {
+    content: "";
+    position: absolute; inset: 0; opacity: 0.05; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+  /* 桌面：底部一层暗台面，让球有落地感 */
+  .floor {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 46%;
+    pointer-events: none;
+    background:
+      radial-gradient(58% 62% at 50% 100%, rgba(140, 190, 240, 0.10) 0%, rgba(0, 0, 0, 0) 62%),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.34) 72%, rgba(0, 0, 0, 0.52) 100%);
+  }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(122% 92% at 50% 40%, rgba(0, 0, 0, 0) 44%, rgba(0, 0, 0, 0.44) 100%);
+  }
+
+  /* ---------- 舞台 ---------- */
+  .stage {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    /* 让球心略低于画面中心：桌面图标是居中两排，把山景和温度让到图标下方 */
+    padding-top: 5vh;
+    padding-bottom: 0.6vh;
+  }
+  .orb-wrap {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+    animation: float 11s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translate3d(0, -4px, 0); }
+    50% { transform: translate3d(0, 4px, 0); }
+  }
+
+  /* ---------- 球体 ---------- */
+  .orb {
+    position: relative;
+    width: var(--orb); height: var(--orb);
+    border-radius: 50%;
+    background: #060c14;
+    box-shadow:
+      0 30px 70px -22px rgba(0, 0, 0, 0.80),
+      0 6px 22px rgba(0, 0, 0, 0.42);
+  }
+  #ball {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    display: block;
+  }
+  .glass, .rim, .contact, .flash {
+    position: absolute; border-radius: 50%; pointer-events: none;
+  }
+  .glass { inset: 0; }
+  .glass::before {
+    /* 主高光：左上两小块，克制一点，别盖住太阳/月亮 */
+    content: "";
+    position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(8% 7% at 30% 16%, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.13) 44%, rgba(255, 255, 255, 0) 72%),
+      radial-gradient(22% 18% at 27% 20%, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 72%),
+      radial-gradient(6% 4.5% at 37% 26%, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0) 80%);
+    mix-blend-mode: screen;
+  }
+  .glass::after {
+    content: "";
+    position: absolute; inset: 0; border-radius: 50%;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.20),
+      inset 2px 3px 26px rgba(255, 255, 255, 0.10),
+      inset 0 -34px 58px rgba(120, 190, 255, 0.16),
+      inset 0 -2px 0 rgba(255, 255, 255, 0.14);
+  }
+  /* 边缘一圈折射亮环 */
+  .rim {
+    inset: -0.6%;
+    background: conic-gradient(
+      from 205deg,
+      rgba(255, 255, 255, 0.34) 0deg,
+      rgba(255, 255, 255, 0.05) 46deg,
+      rgba(150, 210, 255, 0.20) 104deg,
+      rgba(255, 255, 255, 0.02) 158deg,
+      rgba(255, 255, 255, 0.28) 212deg,
+      rgba(255, 255, 255, 0.04) 268deg,
+      rgba(150, 210, 255, 0.22) 318deg,
+      rgba(255, 255, 255, 0.34) 360deg
+    );
+    -webkit-mask: radial-gradient(circle, transparent 0 96.5%, #000 97.5%);
+    mask: radial-gradient(circle, transparent 0 96.5%, #000 97.5%);
+    opacity: 0.8;
+  }
+  /* 球底接触光 */
+  .contact {
+    left: 10%; right: 10%; bottom: -2%;
+    height: 11%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(175, 225, 255, 0.30) 0%, rgba(120, 180, 240, 0.06) 50%, rgba(0, 0, 0, 0) 76%);
+    filter: blur(2px);
+  }
+  .flash {
+    inset: 0; opacity: 0;
+    background: radial-gradient(circle at 50% 44%, rgba(228, 242, 255, 0.92) 0%, rgba(198, 224, 255, 0.34) 46%, rgba(180, 210, 255, 0) 76%);
+  }
+
+  /* ---------- 球座：一圈金属托环，球嵌在环里 ---------- */
+  .orb { z-index: 2; }
+  .stand {
+    position: relative;
+    width: calc(var(--orb) * 0.76);
+    height: calc(var(--orb) * 0.26);
+    margin-top: calc(var(--orb) * -0.155);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .stand svg { display: block; width: 100%; height: 100%; }
+  .stand .glow {
+    position: absolute; left: 50%; bottom: -18%;
+    width: 108%; height: 120%; transform: translateX(-50%);
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, var(--halo) 0%, rgba(0, 0, 0, 0) 70%);
+  }
+  .stand .shadow {
+    position: absolute; left: 8%; right: 8%; bottom: -6%;
+    height: 62%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 70%);
+    filter: blur(6px);
+  }
+
+  /* ---------- 铭牌 ---------- */
+  .plate {
+    margin-top: calc(var(--orb) * 0.055);
+    display: flex; flex-direction: column; align-items: center;
+    gap: calc(var(--orb) * 0.012);
+    text-align: center;
+  }
+  .temp {
+    display: flex; align-items: flex-start; gap: 0.06em;
+    font-family: "Bahnschrift Light", "Bahnschrift", "Segoe UI Light", "Segoe UI", system-ui, sans-serif;
+    font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    font-size: calc(var(--orb) * 0.150);
+    line-height: 0.92;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-shadow: 0 0 30px rgba(140, 200, 255, 0.26), 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+  .temp .unit {
+    font-size: 0.34em;
+    margin-top: 0.20em;
+    letter-spacing: 0.06em;
+    color: var(--ink-dim);
+    font-weight: 300;
+  }
+  .meta {
+    font-size: calc(var(--orb) * 0.031);
+    letter-spacing: 0.32em;
+    text-indent: 0.32em;
+    color: var(--ink-dim);
+    font-weight: 300;
+  }
+  .meta .dot { opacity: 0.40; margin: 0 0.42em; }
+  .city {
+    font-size: calc(var(--orb) * 0.026);
+    letter-spacing: 0.44em;
+    text-indent: 0.44em;
+    color: rgba(166, 192, 220, 0.55);
+    min-height: 1em;
+  }
+
+  body.is-paused .orb-wrap { animation-play-state: paused; }
+  body.is-paused * { animation-play-state: paused !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orb-wrap { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="sky"></div>
+  <div class="floor"></div>
+
+  <div class="stage">
+    <div class="orb-wrap">
+      <div class="orb" id="orb">
+        <canvas id="ball"></canvas>
+        <div class="flash" id="flash"></div>
+        <div class="glass"></div>
+        <div class="rim"></div>
+        <div class="contact"></div>
+      </div>
+      <div class="stand">
+        <div class="shadow"></div>
+        <div class="glow"></div>
+        <svg viewBox="0 0 200 66" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="ringMain" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#6b8299" />
+              <stop offset="26%" stop-color="#3a4d61" />
+              <stop offset="58%" stop-color="#1a2531" />
+              <stop offset="82%" stop-color="#2c3d4e" />
+              <stop offset="100%" stop-color="#14202b" />
+            </linearGradient>
+            <linearGradient id="ringHi" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#cfe6ff" stop-opacity="0.55" />
+              <stop offset="50%" stop-color="#cfe6ff" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="#cfe6ff" stop-opacity="0.30" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="100" cy="34" rx="94" ry="27" fill="none" stroke="url(#ringMain)" stroke-width="7" />
+          <ellipse cx="100" cy="32" rx="94" ry="26" fill="none" stroke="url(#ringHi)" stroke-width="1.8" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="plate">
+      <div class="temp"><span id="tempVal">--</span><span class="unit" id="tempUnit">°C</span></div>
+      <div class="meta"><span id="weatherText">天气</span><span class="dot">·</span><span id="clockText">--:--</span></div>
+      <div class="city" id="cityText"></div>
+    </div>
+  </div>
+
+  <div class="vignette"></div>
+
+<script>
+(function () {
+  'use strict'
+
+  /* ================= 工具 ================= */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v) }
+  function lerp(a, b, t) { return a + (b - a) * t }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3) }
+  function seeded(seed) {
+    var s = seed >>> 0
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0
+      return s / 4294967296
+    }
+  }
+  function rgba(hex, a) {
+    var h = hex.replace('#', '')
+    var n = parseInt(h, 16)
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'
+  }
+
+  var thumbMode = /[?&]thumb=1(?:[&#]|$)/.test(location.search)
+  // 预览/截图专用：?demo=day|sunset|night|cloudy|rain|snow|storm 直接锁定场景
+  var demoMatch = /[?&]demo=([a-z]+)/.exec(location.search)
+  var demoScene = demoMatch ? demoMatch[1] : ''
+  var demoTempMatch = /[?&]t=(-?[0-9.]+)/.exec(location.search)
+  var demoKeyMatch = /[?&]k=([a-zA-Z]+)/.exec(location.search)
+
+  /* ================= 场景色板 ================= */
+  var SCENES = {
+    day: {
+      sky: ['#6ba4d6', '#b4d7ee', '#e6f2f8'],
+      sun: '#fff8d8', glow: 'rgba(255, 238, 186, 0.90)',
+      ridge: ['#93aabb', '#6f8698', '#4c6173'],
+      ground: ['#e9f3f8', '#b9cbd7'],
+      cloud: 0.32, stars: 0, snow: 0,
+      bgTop: '#071019', bgBottom: '#0d1a26', halo: 'rgba(140, 196, 240, 0.18)'
+    },
+    sunset: {
+      sky: ['#241634', '#7b3a4b', '#e08a55'],
+      sun: '#ffd9a2', glow: 'rgba(255, 168, 96, 0.88)',
+      ridge: ['#6a3f56', '#452a40', '#271a2a'],
+      ground: ['#5c3648', '#241726'],
+      cloud: 0.46, stars: 0.30, snow: 0,
+      bgTop: '#0f0814', bgBottom: '#1e1018', halo: 'rgba(255, 150, 90, 0.18)'
+    },
+    night: {
+      sky: ['#050a14', '#0a1826', '#16293d'],
+      sun: '#eaf4ff', glow: 'rgba(186, 216, 250, 0.50)',
+      ridge: ['#26405a', '#172a3d', '#0d1a26'],
+      ground: ['#16273a', '#070e16'],
+      cloud: 0.10, stars: 1, snow: 0,
+      bgTop: '#03060b', bgBottom: '#07101a', halo: 'rgba(110, 160, 220, 0.14)'
+    },
+    cloudy: {
+      sky: ['#61707f', '#93a3af', '#c9d2d8'],
+      sun: '#f2f7fa', glow: 'rgba(226, 238, 246, 0.40)',
+      ridge: ['#8b9aa8', '#6a7987', '#46525e'],
+      ground: ['#bfcad1', '#8a96a0'],
+      cloud: 0.94, stars: 0, snow: 0,
+      bgTop: '#080e14', bgBottom: '#131c24', halo: 'rgba(160, 182, 202, 0.14)'
+    },
+    rain: {
+      sky: ['#33465a', '#64798a', '#a3b3bb'],
+      sun: '#dde8ee', glow: 'rgba(198, 214, 226, 0.26)',
+      ridge: ['#56697a', '#3d4e5b', '#26323c'],
+      ground: ['#6c7d87', '#38454d'],
+      cloud: 0.96, stars: 0, snow: 0,
+      bgTop: '#050b11', bgBottom: '#0b1620', halo: 'rgba(120, 170, 200, 0.12)'
+    },
+    snow: {
+      sky: ['#54718c', '#95b4c8', '#e3eef3'],
+      sun: '#f6fbff', glow: 'rgba(228, 242, 250, 0.44)',
+      ridge: ['#6d8599', '#4d6175', '#31414f'],
+      ground: ['#f6fbfe', '#c2d2de'],
+      cloud: 0.80, stars: 0, snow: 1,
+      bgTop: '#070f18', bgBottom: '#0f1c27', halo: 'rgba(180, 210, 236, 0.18)'
+    },
+    storm: {
+      sky: ['#0d131c', '#243039', '#485c6c'],
+      sun: '#c6d5e3', glow: 'rgba(146, 176, 205, 0.20)',
+      ridge: ['#3b4f63', '#26374a', '#151f2a'],
+      ground: ['#3e4e5c', '#131b24'],
+      cloud: 1, stars: 0, snow: 0,
+      bgTop: '#030609', bgBottom: '#08101a', halo: 'rgba(110, 150, 200, 0.12)'
+    }
+  }
+
+  var WEATHER_TEXT = {
+    clear: '晴', partlyCloudy: '多云', overcast: '阴', fog: '雾', mist: '薄雾',
+    drizzle: '毛毛雨', rain: '雨', showers: '阵雨', freezingRain: '冻雨', freezingDrizzle: '冻毛毛雨',
+    thunderstorm: '雷雨', hail: '冰雹', snow: '雪', snowShowers: '阵雪',
+    sleet: '雨夹雪', windy: '大风'
+  }
+
+  var SUNRISE = [6.9, 6.6, 6.1, 5.6, 5.2, 5.0, 5.1, 5.5, 5.9, 6.3, 6.6, 6.9]
+  var SUNSET = [17.2, 17.6, 18.2, 18.8, 19.2, 19.4, 19.3, 18.9, 18.4, 17.8, 17.3, 17.0]
+
+  /* ================= DOM ================= */
+  var body = document.body
+  var orbEl = document.getElementById('orb')
+  var canvas = document.getElementById('ball')
+  var flashEl = document.getElementById('flash')
+  var tempVal = document.getElementById('tempVal')
+  var tempUnit = document.getElementById('tempUnit')
+  var weatherText = document.getElementById('weatherText')
+  var clockText = document.getElementById('clockText')
+  var cityText = document.getElementById('cityText')
+  var ctx = null
+  try { ctx = canvas.getContext('2d') } catch (e) { ctx = null }
+
+  /* ================= 状态 ================= */
+  var state = {
+    scene: 'night',
+    key: '',
+    weather: null,
+    tempC: null,
+    shownC: null,
+    unit: 'C',
+    paused: false,
+    hidden: false,
+    elapsed: 0,
+    px: 0,
+    py: 0
+  }
+
+  var W = 0, H = 0, dpr = 1
+  var S = 520            // 球直径（CSS px）
+  var R = 260            // 半径（= 画布坐标半径）
+  var lastT = 0, rafId = 0
+  var nextFlash = 0, flashA = 0
+
+  var flakes = []
+  var drops = []
+  var cloudList = []
+  var starList = []
+  var ridgeSets = []     // [{pts, color}]  由远到近
+  var treeList = []
+
+  /* ================= 场景解析 ================= */
+  function sceneOfWeather(w) {
+    var key = (w && w.codeKey) || ''
+    var temp = w && typeof w.temperature === 'number' ? w.temperature : null
+    if (/snow|sleet|freezing/i.test(key)) return 'snow'
+    if (/thunder|hail|storm/i.test(key)) return 'storm'
+    if (/rain|drizzle|shower/i.test(key)) return 'rain'
+    if (/overcast|fog|mist/i.test(key)) return 'cloudy'
+    if (temp !== null && temp <= -1) return 'snow'
+    var d = new Date()
+    var h = d.getHours() + d.getMinutes() / 60
+    var rise = SUNRISE[d.getMonth()]
+    var set = SUNSET[d.getMonth()]
+    if (h >= set - 1 && h <= set + 1.1) return 'sunset'
+    if (h > set + 1.1 || h < rise - 0.8) return 'night'
+    return 'day'
+  }
+
+  function applyScene(force) {
+    var next = sceneOfWeather(state.weather)
+    if (!force && next === state.scene) return
+    state.scene = next
+    var s = SCENES[next]
+    var root = document.documentElement.style
+    root.setProperty('--bg-top', s.bgTop)
+    root.setProperty('--bg-bottom', s.bgBottom)
+    root.setProperty('--halo', s.halo)
+    buildTerrain()
+    buildClouds()
+    buildStars()
+    resetParticles()
+    paint()
+  }
+
+  /* ================= 地形 ================= */
+  // 山脊：若干个「三角峰」叠加低起伏，做出有主峰、有侧峰的山脉剪影
+  function makeRidge(seed, baseY, amp, peakCount) {
+    var rnd = seeded(seed)
+    var peaks = []
+    // 峰位均匀铺开再抖动：避免随机聚堆留下大片平地
+    for (var i = 0; i < peakCount; i++) {
+      var t = peakCount > 1 ? i / (peakCount - 1) : 0.5
+      peaks.push({
+        x: -1.02 + t * 2.04 + (rnd() - 0.5) * 0.16,
+        h: 0.38 + rnd() * 0.62,
+        w: 0.13 + rnd() * 0.19
+      })
+    }
+    var n = 150, pts = []
+    for (var k = 0; k <= n; k++) {
+      var x = (k / n) * 2 - 1
+      var v = 0
+      for (var m = 0; m < peaks.length; m++) {
+        var p = peaks[m]
+        var d = Math.abs(x - p.x) / p.w
+        if (d < 1) v = Math.max(v, p.h * Math.pow(1 - d, 1.55))
+      }
+      // 基础起伏：让没有主峰的地方也是缓坡，而不是一条死平的山脚线
+      var base = 0.10 + 0.055 * Math.sin(x * 3.7 + seed * 0.9) + 0.035 * Math.sin(x * 7.9 + seed * 1.7)
+      v = Math.max(v, clamp(base, 0, 0.9))
+      // 山体上的一点碎石起伏，避免边缘像尺子画的
+      v += (Math.sin(x * 21.3 + seed) * 0.016 + Math.sin(x * 44.7 + seed * 1.7) * 0.008)
+      pts.push({ x: x, y: baseY - amp * (0.06 + 0.94 * clamp(v, 0, 1)) })
+    }
+    return pts
+  }
+
+  // 地面高度（归一化 x，返回相对球心的 y）
+  function groundY(x) {
+    var ax = Math.min(1, Math.abs(x))
+    return 0.60 + 0.11 * (1 - ax * ax)
+  }
+
+  function buildTerrain() {
+    var s = SCENES[state.scene]
+    // 只留远山 + 中景两层：再加一层会在地平线附近糊成一条平带
+    ridgeSets = [
+      { pts: makeRidge(11, 0.64, 0.46, 6), color: s.ridge[0], depth: 0.35, alpha: 0.92 },
+      { pts: makeRidge(29, 0.86, 0.40, 7), color: s.ridge[1], depth: 0.62, alpha: 1 }
+    ]
+    var rnd = seeded(83)
+    treeList = []
+    for (var i = 0; i < 8; i++) {
+      treeList.push({
+        x: (i % 2 === 0 ? -1 : 1) * (0.26 + rnd() * 0.52),
+        h: 0.055 + rnd() * 0.055,
+        d: 0.7 + rnd() * 0.3
+      })
+    }
+  }
+
+  function buildClouds() {
+    var rnd = seeded(97)
+    cloudList = []
+    for (var i = 0; i < 6; i++) {
+      cloudList.push({
+        x: rnd(),
+        y: 0.02 + rnd() * 0.26,
+        w: 0.30 + rnd() * 0.30,
+        h: 0.10 + rnd() * 0.06,
+        a: 0.32 + rnd() * 0.44,
+        sp: 0.003 + rnd() * 0.007,
+        ph: rnd() * 6.28
+      })
+    }
+  }
+
+  function buildStars() {
+    var rnd = seeded(19)
+    starList = []
+    for (var i = 0; i < 78; i++) {
+      starList.push({
+        x: rnd() * 2 - 1,
+        y: rnd() * 1.2 - 0.92,
+        r: 0.4 + rnd() * 1.1,
+        ph: rnd() * 6.28,
+        sp: 0.6 + rnd() * 1.7
+      })
+    }
+  }
+
+  function resetParticles() {
+    var s = SCENES[state.scene]
+    var rnd = seeded(37)
+    flakes = []
+    drops = []
+    var snowCount = s.snow ? Math.round(clamp(R * 0.55, 50, 170)) : 0
+    var rainCount = (state.scene === 'rain' || state.scene === 'storm') ? Math.round(clamp(R * 0.42, 40, 140)) : 0
+    for (var i = 0; i < snowCount; i++) {
+      flakes.push({
+        x: rnd() * 2 - 1, y: rnd() * 2 - 1,
+        r: 0.8 + rnd() * 2.6,
+        vy: 0.05 + rnd() * 0.085,
+        vx: (rnd() - 0.5) * 0.03,
+        sw: 0.7 + rnd() * 1.9,
+        ph: rnd() * 6.28,
+        a: 0.35 + rnd() * 0.55
+      })
+    }
+    for (var j = 0; j < rainCount; j++) {
+      drops.push({
+        x: rnd() * 2 - 1, y: rnd() * 2 - 1,
+        len: 0.05 + rnd() * 0.09,
+        v: 1.1 + rnd() * 1.0,
+        a: 0.16 + rnd() * 0.34
+      })
+    }
+  }
+
+  /* ================= 绘制 ================= */
+  function sunPos() {
+    var d = new Date()
+    var h = d.getHours() + d.getMinutes() / 60
+    var rise = SUNRISE[d.getMonth()], set = SUNSET[d.getMonth()]
+    var p
+    if (state.scene === 'night') {
+      var nightLen = 24 - set + rise
+      var nh = h > set ? h - set : (h + 24 - set)
+      p = clamp(nh / Math.max(0.1, nightLen), 0, 1)
+    } else if (state.scene === 'sunset') {
+      p = 0.90
+    } else {
+      p = clamp((h - rise) / Math.max(0.1, set - rise), 0, 1)
+    }
+    var x = lerp(-0.34, 0.34, p)
+    var y = -0.46 + 0.26 * (1 - Math.sin(Math.PI * p)) + (state.scene === 'sunset' ? 0.14 : 0)
+    return { x: x, y: y, p: p }
+  }
+
+  function paintSun() {
+    var s = SCENES[state.scene]
+    // 下雪 / 阴雨 / 雷雨：日月被云挡住，不给日轮
+    if (state.scene === 'rain' || state.scene === 'storm' || state.scene === 'snow') return
+    var p = sunPos()
+    var sx = R + p.x * R, sy = R + p.y * R
+    var glowR = R * (state.scene === 'night' ? 0.30 : 0.44)
+    var g = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR)
+    g.addColorStop(0, s.glow)
+    g.addColorStop(0.18, rgba(s.sun, 0.22))
+    g.addColorStop(1, rgba(s.sun, 0))
+    ctx.fillStyle = g
+    ctx.beginPath(); ctx.arc(sx, sy, glowR, 0, Math.PI * 2); ctx.fill()
+
+    if (state.scene === 'cloudy') return
+    var sr = R * (state.scene === 'night' ? 0.048 : 0.054)
+    ctx.fillStyle = s.sun
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill()
+
+    if (state.scene === 'night') {
+      ctx.fillStyle = 'rgba(148, 172, 200, 0.26)'
+      var cr = [[0.30, -0.18, 0.30], [-0.34, 0.22, 0.24], [0.08, 0.52, 0.16]]
+      for (var i = 0; i < cr.length; i++) {
+        ctx.beginPath()
+        ctx.arc(sx + cr[i][0] * sr, sy + cr[i][1] * sr, cr[i][2] * sr, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+  }
+
+  function paintStars() {
+    var s = SCENES[state.scene]
+    if (!s.stars) return
+    for (var i = 0; i < starList.length; i++) {
+      var st = starList[i]
+      var tw = 0.55 + 0.45 * Math.sin(state.elapsed * st.sp + st.ph)
+      ctx.fillStyle = 'rgba(226, 240, 255, ' + (s.stars * tw * 0.75 * (st.r / 1.4) + 0.05) + ')'
+      ctx.beginPath()
+      ctx.arc(R + st.x * R, R + st.y * R, st.r * 0.85, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+
+  function paintClouds() {
+    var s = SCENES[state.scene]
+    if (s.cloud < 0.12) return
+    for (var i = 0; i < cloudList.length; i++) {
+      var c = cloudList[i]
+      var x = R + (((c.x + state.elapsed * c.sp) % 1.3) - 0.15) * R * 2
+      var y = R + (c.y - 0.10) * R * 1.5
+      var w = c.w * R
+      var a = c.a * s.cloud * 0.42
+      var g = ctx.createRadialGradient(x, y, 0, x, y, w)
+      g.addColorStop(0, 'rgba(255, 255, 255, ' + a + ')')
+      g.addColorStop(0.42, 'rgba(232, 240, 248, ' + a * 0.55 + ')')
+      g.addColorStop(1, 'rgba(220, 232, 242, 0)')
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(1, (c.h / c.w) * 1.45)
+      ctx.fillStyle = g
+      ctx.beginPath(); ctx.arc(0, 0, w, 0, Math.PI * 2); ctx.fill()
+      ctx.restore()
+    }
+  }
+
+  // 山脊填充：从脊线一路填到球底
+  function ridgePath(pts, dx, dy, pad) {
+    ctx.beginPath()
+    ctx.moveTo(-R * 1.2 + dx, R * 2 + dy)
+    for (var i = 0; i < pts.length; i++) {
+      ctx.lineTo(R + pts[i].x * R * 1.12 + dx, R + pts[i].y * R + dy)
+    }
+    ctx.lineTo(R * 3.2 + dx, R * 2 + dy)
+    ctx.closePath()
+    void pad
+  }
+
+  function paintRidges() {
+    var s = SCENES[state.scene]
+    for (var i = 0; i < ridgeSets.length; i++) {
+      var r = ridgeSets[i]
+      var dx = -state.px * r.depth * 2.0
+      var dy = -state.py * r.depth * 1.1
+      ctx.globalAlpha = r.alpha
+      ridgePath(r.pts, dx, dy)
+      ctx.fillStyle = r.color
+      ctx.fill()
+      ctx.globalAlpha = 1
+
+      // 山脊积雪：沿脊线描一条渐变白线（只在最远两层，避免糊成一片）
+      if (i < 2 && (state.scene === 'snow' || state.scene === 'day' || state.scene === 'cloudy')) {
+        var capA = state.scene === 'snow' ? 0.40 : (state.scene === 'day' ? 0.34 : 0.22)
+        ctx.beginPath()
+        for (var q = 0; q < r.pts.length; q++) {
+          var px = R + r.pts[q].x * R * 1.12 + dx
+          var py = R + r.pts[q].y * R + dy
+          if (q === 0) ctx.moveTo(px, py)
+          else ctx.lineTo(px, py)
+        }
+        ctx.strokeStyle = 'rgba(255, 255, 255, ' + capA + ')'
+        ctx.lineWidth = Math.max(1, R * (i === 0 ? 0.008 : 0.006))
+        ctx.stroke()
+      }
+    }
+  }
+
+  function paintGround() {
+    var s = SCENES[state.scene]
+    var g = ctx.createLinearGradient(0, R * 1.55, 0, R * 2)
+    g.addColorStop(0, rgba(s.ground[0], 0))
+    g.addColorStop(0.24, rgba(s.ground[0], 0.55))
+    g.addColorStop(0.62, s.ground[0])
+    g.addColorStop(1, s.ground[1])
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(-R * 1.25, R * 2)
+    for (var x = -1.25; x <= 1.25; x += 0.05) {
+      ctx.lineTo(R + x * R * 1.05, R + groundY(x) * R)
+    }
+    ctx.lineTo(R * 2.35, R * 2)
+    ctx.closePath()
+    ctx.fill()
+
+    // 地平线的一线反光，代替硬边
+    ctx.beginPath()
+    for (var xh = -1.02; xh <= 1.02; xh += 0.06) {
+      var yh = groundY(xh) - 0.004
+      if (xh <= -1.02 + 0.001) ctx.moveTo(R + xh * R * 1.02, R + yh * R)
+      else ctx.lineTo(R + xh * R * 1.02, R + yh * R)
+    }
+    ctx.strokeStyle = state.scene === 'night'
+      ? 'rgba(178, 214, 255, 0.18)'
+      : (state.scene === 'snow' ? 'rgba(255, 255, 255, 0.34)'
+        : (state.scene === 'rain' || state.scene === 'storm'
+          ? 'rgba(210, 232, 250, 0.12)'
+          : 'rgba(255, 255, 255, 0.22)'))
+    ctx.lineWidth = Math.max(1, R * 0.007)
+    ctx.stroke()
+
+    // 地表起伏线
+    if (state.scene === 'snow' || state.scene === 'cloudy' || state.scene === 'day') {
+      ctx.strokeStyle = state.scene === 'snow' ? 'rgba(255, 255, 255, 0.26)' : 'rgba(255, 255, 255, 0.12)'
+      ctx.lineWidth = Math.max(1, R * 0.006)
+      for (var i = 1; i <= 2; i++) {
+        ctx.beginPath()
+        for (var x2 = -1; x2 <= 1; x2 += 0.1) {
+          var y2 = groundY(x2) + 0.035 * i + 0.012 * Math.sin(x2 * 6 + i)
+          if (x2 <= -0.999) ctx.moveTo(R + x2 * R, R + y2 * R)
+          else ctx.lineTo(R + x2 * R, R + y2 * R)
+        }
+        ctx.stroke()
+      }
+    }
+  }
+
+  function paintTrees() {
+    var s = SCENES[state.scene]
+    // 树比近景山再暗一档，剪影才立得住
+    var treeColor = state.scene === 'snow' ? 'rgba(52, 68, 84, 0.96)' : rgba(s.ridge[2], 0.99)
+    for (var i = 0; i < treeList.length; i++) {
+      var t = treeList[i]
+      var x = R + t.x * R - state.px * 1.6
+      var y = R + (groundY(t.x) + 0.012) * R - state.py * 0.9
+      var h = t.h * R
+      ctx.fillStyle = treeColor
+      for (var k = 0; k < 3; k++) {
+        var w = h * (0.36 - k * 0.08)
+        var yy = y - k * h * 0.40
+        ctx.beginPath()
+        ctx.moveTo(x, yy - h * 0.56)
+        ctx.lineTo(x - w, yy)
+        ctx.lineTo(x + w, yy)
+        ctx.closePath()
+        ctx.fill()
+      }
+      // 树梢落雪
+      if (state.scene === 'snow') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.66)'
+        ctx.beginPath()
+        ctx.moveTo(x, y - h * 1.20)
+        ctx.lineTo(x - h * 0.185, y - h * 0.92)
+        ctx.lineTo(x + h * 0.185, y - h * 0.92)
+        ctx.closePath()
+        ctx.fill()
+      }
+    }
+  }
+
+  function paintFlakes() {
+    if (!flakes.length) return
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i]
+      var x = R + f.x * R, y = R + f.y * R
+      if ((x - R) * (x - R) + (y - R) * (y - R) > (R - 1.5) * (R - 1.5)) continue
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + f.a + ')'
+      ctx.beginPath(); ctx.arc(x, y, f.r, 0, Math.PI * 2); ctx.fill()
+    }
+  }
+
+  function paintDrops() {
+    if (!drops.length) return
+    ctx.lineCap = 'round'
+    ctx.lineWidth = Math.max(1, R * 0.004)
+    for (var i = 0; i < drops.length; i++) {
+      var d = drops[i]
+      var x = R + d.x * R, y = R + d.y * R
+      if ((x - R) * (x - R) + (y - R) * (y - R) > (R - 1.5) * (R - 1.5)) continue
+      ctx.strokeStyle = 'rgba(208, 232, 255, ' + d.a + ')'
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(x - d.len * R * 0.16, y + d.len * R)
+      ctx.stroke()
+    }
+  }
+
+  function paint() {
+    if (!ctx) return
+    ctx.clearRect(0, 0, R * 2, R * 2)
+    ctx.save()
+    ctx.beginPath(); ctx.arc(R, R, R, 0, Math.PI * 2); ctx.clip()
+
+    // 天空
+    var s = SCENES[state.scene]
+    var skyG = ctx.createLinearGradient(0, 0, 0, R * 1.55)
+    skyG.addColorStop(0, s.sky[0])
+    skyG.addColorStop(0.58, s.sky[1])
+    skyG.addColorStop(1, s.sky[2])
+    ctx.fillStyle = skyG
+    ctx.fillRect(0, 0, R * 2, R * 2)
+
+    paintStars()
+    paintSun()
+    paintClouds()
+    paintRidges()
+    paintGround()
+    paintTrees()
+    paintFlakes()
+    paintDrops()
+
+    // 玻璃厚度：内缘压暗
+    var vig = ctx.createRadialGradient(R, R, R * 0.50, R, R, R)
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)')
+    vig.addColorStop(0.80, 'rgba(0, 0, 0, 0.05)')
+    vig.addColorStop(1, 'rgba(0, 0, 0, ' + (state.scene === 'night' ? 0.40 : 0.26) + ')')
+    ctx.fillStyle = vig
+    ctx.beginPath(); ctx.arc(R, R, R, 0, Math.PI * 2); ctx.fill()
+
+    // 底部反光
+    var lg = ctx.createLinearGradient(0, R * 1.48, 0, R * 2)
+    lg.addColorStop(0, 'rgba(255, 255, 255, 0)')
+    lg.addColorStop(1, 'rgba(220, 240, 255, 0.14)')
+    ctx.fillStyle = lg
+    ctx.fillRect(0, R * 1.48, R * 2, R * 0.52)
+
+    ctx.restore()
+  }
+
+  /* ================= 动画 ================= */
+  var STEP = 1000 / 30
+
+  function frame(now) {
+    rafId = requestAnimationFrame(frame)
+    if (state.paused || state.hidden) return
+    if (!lastT) lastT = now
+    if (now - lastT < STEP - 1) return
+    var dt = Math.min((now - lastT) / 1000, 0.1)
+    lastT = now
+    state.elapsed += dt
+    update(dt)
+    paint()
+  }
+
+  function update(dt) {
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i]
+      f.y += f.vy * dt
+      f.x += Math.sin(state.elapsed * f.sw + f.ph) * 0.05 * dt + f.vx * dt
+      if (f.y > 1.03) { f.y = -1.03; f.x = Math.random() * 2 - 1 }
+      if (f.x > 1.05) f.x = -1.05
+      if (f.x < -1.05) f.x = 1.05
+    }
+    for (var j = 0; j < drops.length; j++) {
+      var d = drops[j]
+      d.y += d.v * dt
+      d.x -= d.v * 0.10 * dt
+      if (d.y > 1.03) { d.y = -1.03; d.x = Math.random() * 2 - 1 }
+    }
+    if (state.scene === 'storm') {
+      if (nextFlash <= 0) nextFlash = 1.4 + Math.random() * 2.8
+      nextFlash -= dt
+      if (nextFlash <= 0) { flashA = 1; nextFlash = 1.6 + Math.random() * 3.2 }
+    }
+    if (flashA > 0) {
+      flashA = Math.max(0, flashA - dt * 3.6)
+      flashEl.style.opacity = String(flashA * 0.8)
+    } else if (flashEl.style.opacity !== '0') {
+      flashEl.style.opacity = '0'
+    }
+  }
+
+  /* ================= 文案与温度 ================= */
+  function paintTemp() {
+    if (state.shownC === null) {
+      tempVal.textContent = '--'
+      tempUnit.textContent = '°' + state.unit
+      return
+    }
+    var v = state.unit === 'C' ? state.shownC : state.shownC * 9 / 5 + 32
+    tempVal.textContent = String(Math.round(v))
+    tempUnit.textContent = '°' + state.unit
+  }
+
+  var tempRaf = 0
+  function setTemperature(c) {
+    if (typeof c !== 'number' || !isFinite(c)) { paintTemp(); return }
+    state.tempC = c
+    if (state.shownC !== null && Math.abs(c - state.shownC) < 0.4) { state.shownC = c; paintTemp(); return }
+    var from = state.shownC === null ? c + 3 : state.shownC
+    var start = 0
+    if (tempRaf) { cancelAnimationFrame(tempRaf); tempRaf = 0 }
+    function step(now) {
+      if (!start) start = now
+      var p = Math.min((now - start) / 1100, 1)
+      state.shownC = lerp(from, c, easeOutCubic(p))
+      paintTemp()
+      if (p < 1) tempRaf = requestAnimationFrame(step)
+      else { state.shownC = c; tempRaf = 0; paintTemp() }
+    }
+    tempRaf = requestAnimationFrame(step)
+  }
+
+  function tickClock() {
+    var d = new Date(), hh = d.getHours(), mm = d.getMinutes()
+    clockText.textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm
+  }
+
+  /* ================= 尺寸 ================= */
+  function resize() {
+    W = Math.max(240, window.innerWidth)
+    H = Math.max(240, window.innerHeight)
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+
+    // 球径：高度占 ~46%，给桌面图标区与铭牌都留出空间；窗口很宽时也不超过 660
+    S = Math.round(clamp(Math.min(H * 0.46, W * 0.34, 660), 220, 660))
+    document.documentElement.style.setProperty('--orb', S + 'px')
+    R = S / 2
+    canvas.width = Math.floor(S * dpr)
+    canvas.height = Math.floor(S * dpr)
+    canvas.style.width = '100%'
+    canvas.style.height = '100%'
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+    buildTerrain()
+    buildClouds()
+    buildStars()
+    resetParticles()
+    paint()
+  }
+
+  /* ================= 宿主事件 ================= */
+  window.addEventListener('wallpaperweather', function (e) {
+    var w = (e && e.detail && e.detail.weather) || null
+    if (!w) return
+    state.weather = w
+    state.key = w.codeKey || ''
+    weatherText.textContent = WEATHER_TEXT[state.key] || '天气'
+    cityText.textContent = w.city ? String(w.city) : ''
+    applyScene(false)
+    setTemperature(typeof w.temperature === 'number' ? w.temperature : null)
+  })
+
+  window.addEventListener('wallpapermousemove', function (e) {
+    var d = (e && e.detail) || {}
+    if (typeof d.x !== 'number' || typeof d.y !== 'number') return
+    state.px = clamp((d.x / Math.max(1, W) - 0.5) * 22, -11, 11)
+    state.py = clamp((d.y / Math.max(1, H) - 0.5) * 16, -8, 8)
+    if (state.paused || state.hidden) paint()
+  })
+
+  window.addEventListener('wallpaperpause', function () {
+    state.paused = true
+    body.classList.add('is-paused')
+    cancelAnimationFrame(rafId); rafId = 0
+  })
+  window.addEventListener('wallpaperresume', function () {
+    state.paused = false
+    body.classList.remove('is-paused')
+    lastT = 0
+    if (!rafId) rafId = requestAnimationFrame(frame)
+  })
+
+  document.addEventListener('visibilitychange', function () {
+    state.hidden = document.hidden
+    if (!state.hidden) { lastT = 0; if (!state.paused && !rafId) rafId = requestAnimationFrame(frame) }
+  })
+
+  window.addEventListener('resize', resize)
+
+  // 点击球体切 °C / °F（只接直接点击，不接宿主转发的全桌面 mousedown）
+  orbEl.addEventListener('click', function () {
+    state.unit = state.unit === 'C' ? 'F' : 'C'
+    paintTemp()
+  })
+
+  /* ================= 启动 ================= */
+  paintTemp()
+  tickClock()
+  // 缩略图模式 = 落日 + 21°C 的固定演示场景
+  if (thumbMode && !demoScene) demoScene = 'sunset'
+  applyScene(true)
+  resize()
+  if (demoScene && SCENES[demoScene]) {
+    var ds = SCENES[demoScene]
+    state.scene = demoScene
+    if (demoKeyMatch) weatherText.textContent = WEATHER_TEXT[demoKeyMatch[1]] || '天气'
+    var dt = demoTempMatch ? parseFloat(demoTempMatch[1]) : (thumbMode ? 21 : null)
+    if (dt !== null && isFinite(dt)) { state.shownC = dt; paintTemp() }
+    var rt = document.documentElement.style
+    rt.setProperty('--bg-top', ds.bgTop)
+    rt.setProperty('--bg-bottom', ds.bgBottom)
+    rt.setProperty('--halo', ds.halo)
+    buildTerrain(); buildClouds(); buildStars(); resetParticles(); paint()
+  }
+  if (thumbMode) {
+    weatherText.textContent = '晴'
+    clockText.textContent = '18:40'
+    state.shownC = 21
+    paintTemp()
+    paint()
+  } else {
+    // 每分钟对齐时钟；顺便复核场景（跨过日出日落阈值时换景），不额外常驻定时器
+    setInterval(function () {
+      tickClock()
+      applyScene(false)
+    }, 60 * 1000)
+    rafId = requestAnimationFrame(frame)
+  }
+})()
+</script>
+</body>
+</html>

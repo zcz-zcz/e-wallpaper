@@ -1,0 +1,332 @@
+<!doctype html>
+<!--
+  发光弹珠 · 壁纸版
+  视觉参考：CodePen @krautgti "Glowing Marbles"（https://codepen.io/krautgti/pen/vYReorP）。
+  原作用 Three.js 摆了 10×10 的深灰环形管阵列，3 颗粉色光球在环间上下漂浮，
+  用点光源把附近的环染成粉紫色。本版为独立实现：WebGL2 单 pass raymarching，
+  解析 SDF 画环阵与光球，复刻长焦俯视构图与粉光衰减。零外链、可离线常驻。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>发光弹珠 · 壁语</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+    #gl {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #status {
+      position: fixed;
+      right: 14px;
+      bottom: 12px;
+      font: 12px/1.4 system-ui, sans-serif;
+      color: #9aa7b8;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #status.error { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <canvas id="gl" role="img" aria-label="黑色背景下排列的深灰环形管阵列，粉色光球在环间漂浮并照亮四周"></canvas>
+  <p id="status" role="status"></p>
+  <script>
+  (function () {
+    'use strict'
+
+    var VERT = [
+      '#version 300 es',
+      'void main(){',
+      '  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);',
+      '  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);',
+      '}'
+    ].join('\n')
+
+    var FRAG = [
+      '#version 300 es',
+      'precision highp float;',
+      'out vec4 fragColor;',
+      'uniform vec3  uRes;',
+      'uniform float uTime;',
+      'uniform vec2  uMouse;',
+
+      'float hash11(float p){ p=fract(p*0.1031); p*=p+33.33; p*=p+p; return fract(p); }',
+      // 3 颗光球：固定在各自的网格单元上方，沿 y 轴 yoyo 升降，同时放大光照半径
+      'vec3 gBall[3];',
+      'float gRange[3];',
+      'void updateBalls(){',
+      '  for(int i=0;i<3;i++){',
+      '    float fi=float(i);',
+      '    float cx=floor(hash11(fi*1.70+2.30)*5.0)-2.0;',
+      '    float cz=floor(hash11(fi*2.90+7.10)*5.0)-2.0;',
+      '    float ph=fract(uTime*0.20+hash11(fi*3.70+1.90));',
+      '    float tri=1.0-abs(ph*2.0-1.0);',
+      '    gBall[i]=vec3(cx*12.6, mix(-6.0,4.0,tri), cz*12.6);',   // 对准环心，从洞里升起再落回
+      '    gRange[i]=mix(9.0,26.0,ph);',
+      '  }',
+      '}',
+
+      // 每颗球溅起 14 颗液滴：随球冒出洞口的时间走抛物线，w<=0 表示隐藏
+      'vec4 gDrop[42];',
+      'void updateDrops(){',
+      '  for(int i=0;i<3;i++){',
+      '    float fi=float(i);',
+      '    float ph=fract(uTime*0.20+hash11(fi*3.70+1.90));',
+      '    float tri=1.0-abs(ph*2.0-1.0);',
+      '    float alive=step(0.42,tri)*step(ph,0.5);',   // 只在上升、球已冒出洞口时溅起
+      '    vec2 ctr=gBall[i].xz;',
+      '    for(int j=0;j<14;j++){',
+      '      float fj=float(j);',
+      '      float ang=6.2831853*hash11(fi*31.0+fj*7.0+0.5)+uTime*0.05;',
+      '      float h1=hash11(fi*17.0+fj*13.0+1.0);',
+      '      float h2=hash11(fi*23.0+fj*11.0+2.0);',
+      '      float a=clamp((tri-0.42)/0.58+h1*0.34-0.17,0.0,1.0);', // 各滴相位错开，高高低低
+      '      float rr=4.6+(1.3+2.6*h1)*a;',                    // 贴着洞口边缘向外飞
+      '      float yy=2.0+(8.0+4.0*h2)*a-10.0*a*a;',           // 抛物线，飞得更高
+      '      float rad=(0.30+0.20*h2)*(1.0-0.55*a);',
+      '      gDrop[i*14+j]=vec4(ctr.x+cos(ang)*rr, yy, ctr.y+sin(ang)*rr, rad*alive);',
+      '    }',
+      '  }',
+      '}',
+
+      // 环形管阵列：把空间折进单个 cell，只算一个带圆角矩形截面的旋转体
+      'float sdRings(vec3 p){',
+      '  float cell=12.6;',
+      '  vec2 id=floor(p.xz/cell+0.5);',
+      '  vec2 q=p.xz-id*cell;',
+      '  float r=length(q);',
+      '  vec2 d=vec2(abs(r-5.0)-0.8, abs(p.y)-1.8);',
+      '  float s=min(max(d.x,d.y),0.0)+length(max(d,0.0))-0.2;',
+      '  return s;',
+      '}',
+
+      // x: 距离, y: 材质（1=环，2=光球，3=液滴）
+      'vec2 map(vec3 p){',
+      '  vec2 res=vec2(sdRings(p),1.0);',
+      '  for(int i=0;i<3;i++){',
+      '    float d=length(p-gBall[i])-2.0;',
+      '    if(d<res.x) res=vec2(d,2.0);',
+      '  }',
+      // 液滴只在球附近的局部范围内参与求交，省掉大部分射线的开销
+      '  for(int i=0;i<3;i++){',
+      '    vec2 pd=p.xz-gBall[i].xz;',
+      '    if(dot(pd,pd)<110.0){',
+      '      for(int j=0;j<14;j++){',
+      '        vec4 dr=gDrop[i*14+j];',
+      '        if(dr.w>0.001){',
+      '          float dd=length(p-dr.xyz)-dr.w;',
+      '          if(dd<res.x) res=vec2(dd,3.0);',
+      '        }',
+      '      }',
+      '    }',
+      '  }',
+      '  return res;',
+      '}',
+
+      'vec3 calcNormal(vec3 p){',
+      '  vec2 e=vec2(0.08,0.0);',
+      '  return normalize(vec3(',
+      '    map(p+e.xyy).x-map(p-e.xyy).x,',
+      '    map(p+e.yxy).x-map(p-e.yxy).x,',
+      '    map(p+e.yyx).x-map(p-e.yyx).x));',
+      '}',
+
+      'float softShadow(vec3 ro, vec3 rd, float maxT){',
+      '  float res=1.0, t=0.6;',
+      '  for(int i=0;i<14;i++){',
+      '    float h=sdRings(ro+rd*t);',
+      '    res=min(res,10.0*h/t);',
+      '    t+=clamp(h,0.6,10.0);',
+      '    if(res<0.02||t>maxT) break;',
+      '  }',
+      '  return clamp(res,0.0,1.0);',
+      '}',
+
+      'float calcAO(vec3 p, vec3 n){',
+      '  float occ=0.0, sca=1.0;',
+      '  for(int i=0;i<5;i++){',
+      '    float h=0.4+0.7*float(i);',
+      '    float d=sdRings(p+n*h);',
+      '    occ+=(h-d)*sca;',
+      '    sca*=0.7;',
+      '  }',
+      '  return clamp(1.0-1.1*occ,0.0,1.0);',
+      '}',
+
+      'void main(){',
+      '  updateBalls();',
+      '  updateDrops();',
+      '  vec2 uv=(gl_FragCoord.xy-0.5*uRes.xy)/uRes.y;',
+      // 长焦俯视：原作相机 (150,200,400)、fov 6°、看向原点
+      '  vec3 ro=vec3(150.0,200.0,400.0);',
+      '  ro.xz+=uMouse*7.0;',
+      '  vec3 ta=vec3(0.0);',
+      '  vec3 fw=normalize(ta-ro);',
+      '  vec3 rt=normalize(cross(fw,vec3(0.0,1.0,0.0)));',
+      '  vec3 up=cross(rt,fw);',
+      '  vec3 rd=normalize(fw+(rt*uv.x+up*uv.y)*0.1046);',
+
+      '  float t=0.0; vec2 h=vec2(-1.0);',
+      '  for(int i=0;i<150;i++){',
+      '    vec3 p=ro+rd*t;',
+      '    vec2 d=map(p);',
+      '    if(d.x<0.006+0.00012*t){ h=vec2(t,d.y); break; }',
+      '    t+=d.x*0.75;',
+      '    if(t>900.0) break;',
+      '  }',
+
+      '  vec3 col=vec3(0.0);',
+      '  if(h.x>0.0){',
+      '    vec3 p=ro+rd*h.x;',
+      '    if(h.y>2.5){',
+      // 液滴：水珠质感的粉色，顶亮底暗 + 朝向光球的高光
+      '      vec3 n=calcNormal(p);',
+      '      float up=0.5+0.5*n.y;',
+      '      vec3 water=mix(vec3(0.42,0.06,0.24),vec3(1.0,0.55,0.78),up);',
+      '      vec3 l=normalize(gBall[0]-p);',
+      '      for(int i=1;i<3;i++){',
+      '        vec3 li=gBall[i]-p; if(length(li)<length(gBall[0]-p)) l=normalize(li);',
+      '      }',
+      '      float sp= pow(max(dot(reflect(-l,n),-rd),0.0),16.0);',
+      '      col=water+vec3(1.0,0.75,0.88)*sp*0.8;',
+      '    } else if(h.y>1.5){',
+      '      col=vec3(0.973,0.173,0.569);',   // 光球本体：MeshBasicMaterial 粉色
+      '    } else {',
+      '      vec3 n=calcNormal(p);',
+      '      vec3 base=vec3(0.033);',          // 0x333333 转线性
+      '      float top=step(0.5,abs(n.y));',
+      '      float shine=mix(7.0,2.5,top);',   // 侧面 roughness 0.6 / 顶底面 1.0
+      '      vec3 c=base*0.015;',              // 极弱环境光
+
+      // 上方聚光灯 0.4，带环间软阴影
+      '      vec3 sp=vec3(0.0,50.0,0.0);',
+      '      vec3 ld=sp-p; float dl=length(ld); ld/=dl;',
+      '      float sa=0.28/(1.0+dl*0.01);',
+      '      c+=base*sa*max(dot(n,ld),0.0)*softShadow(p+n*0.25,ld,dl);',
+
+      // 粉色点光源：decay 1 + 距离 cutoff，随动画放大照射范围
+      '      vec3 pink=vec3(0.973,0.173,0.569);',
+      '      for(int i=0;i<3;i++){',
+      '        vec3 l=gBall[i]-p; float d=length(l); l/=d;',
+      '        float a=16.0/max(d,0.1);',
+      '        float cut=1.0-pow(clamp(d/gRange[i],0.0,1.0),4.0);',
+      '        a*=cut*cut;',
+      '        c+=base*pink*a*max(dot(n,l),0.0)*2.6;',
+      '        vec3 hv=normalize(l-rd);',
+      '        c+=pink*a*pow(max(dot(n,hv),0.0),shine)*0.030;',
+      '      }',
+      '      col=c*calcAO(p,n);',
+      '    }',
+      '  }',
+      '  col=pow(max(col,0.0),vec3(1.0/2.2));',
+      '  fragColor=vec4(col,1.0);',
+      '}'
+    ].join('\n')
+
+    var canvas = document.getElementById('gl')
+    var status = document.getElementById('status')
+    var gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    })
+
+    function fail (msg) {
+      status.textContent = msg
+      status.className = 'error'
+      document.body.dataset.ready = 'error'
+    }
+    if (!gl) { fail('此设备不支持 WebGL2'); return }
+
+    function shader (type, src) {
+      var s = gl.createShader(type)
+      gl.shaderSource(s, src)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(s) || '着色器编译失败')
+      }
+      return s
+    }
+
+    var program
+    try {
+      program = gl.createProgram()
+      gl.attachShader(program, shader(gl.VERTEX_SHADER, VERT))
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAG))
+      gl.linkProgram(program)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program) || '着色器链接失败')
+      }
+    } catch (e) { fail(e.message); return }
+
+    gl.useProgram(program)
+    var vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    var U = {
+      res: gl.getUniformLocation(program, 'uRes'),
+      time: gl.getUniformLocation(program, 'uTime'),
+      mouse: gl.getUniformLocation(program, 'uMouse')
+    }
+
+    var W = 0, H = 0
+    function resize () {
+      var scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.85
+      var w = Math.max(1, Math.round(window.innerWidth * scale))
+      var h = Math.max(1, Math.round(window.innerHeight * scale))
+      if (w > 1400) { h = Math.round(h * 1400 / w); w = 1400 }
+      if (w === W && h === H) return
+      W = canvas.width = w
+      H = canvas.height = h
+      gl.viewport(0, 0, W, H)
+    }
+    window.addEventListener('resize', resize)
+    resize()
+
+    var paused = false
+    var start = performance.now()
+    var last = 0
+    var mouseX = 0, mouseY = 0, targetX = 0, targetY = 0
+
+    function onMove (x, y) {
+      targetX = (x / window.innerWidth - 0.5) * 2
+      targetY = (0.5 - y / window.innerHeight) * 2
+    }
+    window.addEventListener('wallpapermousemove', function (e) {
+      if (e && e.detail) onMove(e.detail.x, e.detail.y)
+    })
+    window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY) })
+    window.addEventListener('wallpaperpause', function () { paused = true })
+    window.addEventListener('wallpaperresume', function () { paused = false })
+    document.addEventListener('visibilitychange', function () { last = 0 })
+
+    function frame (now) {
+      requestAnimationFrame(frame)
+      if (paused || document.hidden) { last = 0; return }
+      if (now - last < 1000 / 30) return
+      last = now
+
+      mouseX += (targetX - mouseX) * 0.05
+      mouseY += (targetY - mouseY) * 0.05
+      gl.uniform3f(U.res, W, H, 1)
+      gl.uniform1f(U.time, (now - start) / 1000)
+      gl.uniform2f(U.mouse, mouseX, mouseY)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    }
+    document.body.dataset.ready = '1'
+    requestAnimationFrame(frame)
+  })()
+  </script>
+</body>
+</html>

@@ -1,0 +1,432 @@
+<!doctype html>
+<!--
+  雨夜窗景 · 壁纸版
+  视觉参考：https://www.shadertoy.com/view/7XtSD7 （"Realistic rain shader" by anAccount, CC-BY-NC-SA-4.0）
+  本页为独立实现，未复制原作代码：保留夜城散景 / 玻璃水珠折射 / 雨丝 / 湿路面倒影的视觉特征，
+  并针对壁纸常驻做了降载（30fps、DPR≤1.5、单次折射采样 + 色散近似）。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>雨夜窗景 · 壁语</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0c16;
+    }
+    #gl {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #status {
+      position: fixed;
+      right: 14px;
+      bottom: 12px;
+      font: 12px/1.4 system-ui, sans-serif;
+      color: #9aa7b8;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #status.error { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <canvas id="gl" role="img" aria-label="雨夜城市，窗玻璃上的水珠折射着彩色灯光"></canvas>
+  <p id="status" role="status"></p>
+  <script>
+  (function () {
+    'use strict'
+
+    var VERT = [
+      '#version 300 es',
+      'void main(){',
+      '  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);',
+      '  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);',
+      '}'
+    ].join('\n')
+
+    var FRAG = [
+      '#version 300 es',
+      'precision highp float;',
+      'out vec4 fragColor;',
+      'uniform vec3  uRes;',
+      'uniform float uTime;',
+      'uniform float uRain;',
+      'uniform float uFog;',
+      'uniform vec2  uMouse;',
+      '#define TAU 6.28318530718',
+
+      'float hash11(float p){ p=fract(p*0.1031); p*=p+33.33; p*=p+p; return fract(p); }',
+      'float hash21(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }',
+      'vec2  hash22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }',
+      'vec3  hash33(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }',
+      'float noise2(vec2 p){',
+      '  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+      '  return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),',
+      '             mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);',
+      '}',
+      'float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<3;i++){ s+=a*noise2(p); p=p*2.07+13.7; a*=0.5; } return s; }',
+      'float soft(float d,float w){ return 1.0-smoothstep(-w,w,d); }',
+
+      'vec3 lampColor(float h){',
+      '  if(h<0.34) return vec3(1.00,0.62,0.24);',
+      '  if(h<0.60) return vec3(1.00,0.84,0.58);',
+      '  if(h<0.74) return vec3(0.70,0.86,1.00);',
+      '  if(h<0.84) return vec3(1.00,0.28,0.20);',
+      '  if(h<0.94) return vec3(0.26,0.84,1.00);',
+      '  return vec3(1.00,0.34,0.72);',
+      '}',
+
+      // ---------- 夜空与远景 ----------
+      'vec3 sky(vec2 p){',
+      '  float y=p.y;',
+      '  vec3 c=mix(vec3(0.034,0.029,0.052),vec3(0.006,0.010,0.025),smoothstep(-0.12,0.85,y));',
+      '  float glow=exp(-max(y+0.18,0.0)*1.7);',
+      '  float n=fbm(p*vec2(1.5,2.3)+vec2(uTime*0.008,0.0));',
+      '  c+=vec3(0.22,0.11,0.075)*glow*(0.30+1.0*n)*0.48;',
+      '  c+=vec3(0.05,0.08,0.16)*glow*n*0.40;',
+      '  return c;',
+      '}',
+
+      'vec3 windowCell(vec2 id,float seed,float litP){',
+      '  vec3 h=hash33(id+seed*13.1);',
+      '  vec3 c=mix(vec3(1.0,0.70,0.40),vec3(0.70,0.85,1.0),step(0.72,h.y));',
+      '  c=mix(c,vec3(0.45,0.70,1.0),step(0.93,h.y)*(0.5+0.5*sin(uTime*9.0+h.z*40.0)));',
+      '  return c*(0.35+1.2*h.z)*step(h.x,litP);',
+      '}',
+      'vec3 skyline(vec2 p,float scale,float base,float var,float seed,vec3 body,float dens,float gain,float blur){',
+      '  float bx=floor(p.x*scale), fx=fract(p.x*scale);',
+      '  float h=mix(base+var*hash21(vec2(bx-1.0,seed)),base+var*hash21(vec2(bx,seed)),smoothstep(-0.03,0.03,fx));',
+      '  h=mix(h,base+var*hash21(vec2(bx+1.0,seed)),smoothstep(0.97,1.03,fx));',
+      '  float m=soft(p.y-h,blur+0.002);',
+      '  if(m<0.002) return vec3(0.0);',
+      '  vec2 wg=vec2(p.x*scale*3.0,p.y*scale*3.0/1.45);',
+      '  float bld=hash21(vec2(bx,seed+4.0));',
+      '  float litP=clamp(dens*(0.35+1.3*bld),0.0,1.0);',
+      '  float w=blur*scale*3.0+0.05;',
+      '  vec2 q=fract(wg)-0.5;',
+      '  vec3 sharp=windowCell(floor(wg),seed,litP)*soft(abs(q.x)-0.28,w)*soft(abs(q.y)-0.30,w);',
+      '  vec2 i0=floor(wg-0.5), f=fract(wg-0.5); f=f*f*(3.0-2.0*f);',
+      '  vec3 sm=mix(mix(windowCell(i0,seed,litP),windowCell(i0+vec2(1,0),seed,litP),f.x),',
+      '              mix(windowCell(i0+vec2(0,1),seed,litP),windowCell(i0+vec2(1,1),seed,litP),f.x),f.y)*0.34;',
+      '  vec3 win=mix(sharp,sm,smoothstep(0.2,0.75,w));',
+      '  return body*m+win*m*gain;',
+      '}',
+
+      'vec3 bokeh(vec2 p,float blur){',
+      '  vec3 acc=vec3(0.0);',
+      // 只保留两层：原来三层累计 300+ 个光点，视觉上过于密集
+      '  for(int L=0;L<2;L++){',
+      '    float fl=float(L), scale=6.0+fl*5.0;',
+      '    vec2 id=floor(p*scale);',
+      '    for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){',
+      '      vec2 cid=id+vec2(float(i),float(j));',
+      '      vec3 h=hash33(cid+fl*19.0);',
+      // 命中率再降一半：近处大光斑 30%，远处 18%
+      '      float keep=0.30-fl*0.12;',
+      '      if(h.x>keep) continue;',
+      '      vec2 c=(cid+0.18+0.64*h.yz)/scale;',
+      '      float yy=(c.y+0.16)/(0.52+fl*0.04);',
+      '      if(yy<0.0||yy>1.0) continue;',
+      '      float sz=hash21(cid*1.3+fl*3.7);',
+      '      float r=(0.008+0.014*sz)*(1.0+fl*0.18)+blur;',
+      '      float d=length(p-c);',
+      '      float e=pow(0.013/r,2.0)*2.0;',
+      '      float body=1.0-smoothstep(r-0.0025,r+0.0025,d);',
+      '      float rim=1.0+0.55*smoothstep(0.5*r,r,d);',
+      '      float halo=0.18*r*r/(d*d+5.0*r*r);',
+      '      float tw=0.82+0.18*sin(uTime*(1.2+2.0*h.x)+h.y*41.0);',
+      '      acc+=lampColor(h.z)*e*(body*rim+halo)*tw*(0.6+0.8*sz);',
+      '    }',
+      '  }',
+      '  return acc;',
+      '}',
+
+      'vec3 traffic(vec2 p){',
+      '  vec3 acc=vec3(0.0);',
+      '  for(int lane=0;lane<2;lane++){',
+      '    float fl=float(lane), yl=-0.205-0.055*fl;',
+      '    float dir=(lane==0)?1.0:-1.0, sp=0.55+0.04*fl, vel=0.055+0.03*fl;',
+      '    float xs=(p.x-dir*uTime*vel)/sp+fl*4.1, c0=floor(xs);',
+      '    for(int i=-1;i<=1;i++){',
+      '      float cid=c0+float(i);',
+      '      vec3 h=hash33(vec2(cid,fl*13.0+2.0));',
+      '      if(h.x>0.55) continue;',
+      '      float cx=(cid-fl*4.1+0.1+0.8*h.y)*sp+dir*uTime*vel;',
+      '      float sep=0.020+0.006*fl, r=0.008+0.004*fl;',
+      '      vec3 lc=(dir>0.0)?vec3(1.0,0.12,0.07)*12.0:vec3(1.0,0.88,0.70)*16.0;',
+      '      for(int s=0;s<2;s++){',
+      '        vec2 c=vec2(cx+((s==0)?-sep:sep),yl);',
+      '        float d=length(p-c), e=pow(0.006/r,2.0);',
+      '        float body=1.0-smoothstep(r-0.002,r+0.002,d);',
+      '        acc+=lc*e*(body+0.20*r*r/(d*d+4.0*r*r));',
+      '        vec2 dd=p-c;',
+      '        float streak=smoothstep(0.0,0.01,-dd.y)*exp(dd.y/0.035)*exp(-dd.x*dd.x/(1.5*r*r));',
+      '        acc+=lc*e*0.32*streak;',
+      '      }',
+      '    }',
+      '  }',
+      '  return acc;',
+      '}',
+
+      'vec3 city(vec2 p,float blur){',
+      '  vec3 c=sky(p);',
+      // 亮窗比例大幅降低（0.22/0.30/0.38 → 0.10/0.13/0.16），虚化后光斑更疏；
+      // 同时提高单窗增益补偿整体亮度，避免画面变暗
+      '  c+=skyline(p,3.2,-0.04,0.40,1.0,vec3(0.020,0.027,0.048),0.10,0.75,blur);',
+      '  c+=skyline(p,5.4,-0.09,0.34,2.0,vec3(0.009,0.012,0.021),0.13,1.15,blur);',
+      '  c+=skyline(p,8.0,-0.14,0.20,3.0,vec3(0.005,0.006,0.010),0.16,1.65,blur);',
+      '  return c;',
+      '}',
+
+      'float rainLayer(vec2 p,float blur,float kx,float speed,float len,float seed,float bmul,float w0){',
+      '  float cell=3.2*len, x=p.x+p.y*0.08;',
+      '  float col=floor(x*kx), hc=hash21(vec2(col,seed));',
+      '  float yy=(p.y+speed*(0.85+0.3*hc)*uTime)/cell+hc*31.0;',
+      '  float cy=floor(yy), fy=fract(yy);',
+      '  vec2 hh=hash22(vec2(col*1.7+seed,cy));',
+      '  if(hh.x>0.72*uRain) return 0.0;',
+      '  float cx=(col+0.15+0.7*hh.y)/kx;',
+      '  float s0=w0*0.5+0.0008;',
+      '  float sg=sqrt(s0*s0+pow(blur*bmul*0.3,2.0));',
+      '  float dx=x-cx, xm=exp(-0.5*dx*dx/(sg*sg))*(s0/sg);',
+      '  float ew=max(0.012,blur*bmul/cell), f0=0.08;',
+      '  return xm*smoothstep(f0,f0+ew,fy)*pow(1.0-smoothstep(f0,f0+len/cell,fy),1.5);',
+      '}',
+
+      'vec3 scene(vec2 p,float blur){',
+      '  float road=soft(p.y+0.185,blur+0.002);',
+      '  vec3 above=vec3(0.0), below=vec3(0.0);',
+      '  if(road<0.999) above=city(p,blur)+bokeh(p,blur)+traffic(p);',
+      '  if(road>0.001){',
+      '    float depth=-0.185-p.y;',
+      '    vec2 pm=vec2(p.x+0.006*sin(p.y*45.0+uTime*0.7)+0.003*sin(p.y*110.0-uTime*1.1),-0.185+depth);',
+      '    float rb=blur+0.010+0.040*depth;',
+      '    below=vec3(0.007,0.009,0.013)+0.28*(city(pm,rb)+bokeh(pm,rb)+traffic(pm));',
+      '  }',
+      '  vec3 col=mix(above,below,road);',
+      '  float rs=0.0;',
+      '  rs+=rainLayer(p,blur,9.0,5.5,0.18,1.0,0.25,0.0022);',
+      '  rs+=rainLayer(p,blur,22.0,3.8,0.12,2.0,0.55,0.0013);',
+      '  col+=rs*(vec3(0.055,0.065,0.095)+1.3*min(col,vec3(2.0)))*uRain;',
+      '  return col;',
+      '}',
+
+      // ---------- 玻璃上的水 ----------
+      'struct Water { float h; vec2 g; float wet; float film; };',
+      'void addCap(inout Water w,vec2 d,float a,vec2 an){',
+      '  vec2 q=d/an;',
+      '  float r2=dot(q,q);',
+      '  if(r2>=a*a) return;',
+      '  float R=a/0.78, s=sqrt(max(R*R-r2,0.0));',
+      '  float h=s-R*0.62;',
+      '  if(h>w.h){ w.h=h; w.g=-q/s/an; }',
+      '  w.wet=1.0;',
+      '}',
+      'void staticDrops(inout Water w,vec2 p,float cell,float seed,float a0,float a1,float dens,float rate){',
+      '  vec2 id=floor(p/cell);',
+      '  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){',
+      '    vec2 cid=id+vec2(float(i),float(j));',
+      '    float ph=hash21(cid+seed);',
+      '    float tt=uTime*rate*(0.6+0.8*ph)+ph*9.0;',
+      '    float cyc=floor(tt), life=fract(tt);',
+      '    vec3 hs=hash33(cid+vec2(cyc*7.31,seed));',
+      '    if(hs.z>dens) continue;',
+      '    vec2 c=(cid+0.2+0.6*hs.xy)*cell;',
+      '    float sz=hs.z/max(dens,0.001), a=mix(a0,a1,sz*sz);',
+      '    a*=smoothstep(0.0,0.05,life)*(1.0-0.55*smoothstep(0.35,1.0,life))*(1.0-smoothstep(0.93,1.0,life));',
+      '    addCap(w,p-c,a,vec2(1.0,1.0+0.15*hs.x));',
+      '  }',
+      '}',
+      'void sliders(inout Water w,vec2 p,float cw,float P,float seed,float A0,float speed,float occ){',
+      '  float c0=floor(p.x/cw);',
+      '  for(int di=-1;di<=1;di++){',
+      '    float c=c0+float(di);',
+      '    vec3 hc=hash33(vec2(c,seed));',
+      '    float v=speed*(0.55+0.9*hc.x), wy=p.y+hc.y*91.7;',
+      '    float yf=wy+v*uTime, k=floor(yf/P), ly=yf-(k+0.5)*P;',
+      '    vec3 hk=hash33(vec2(c*13.7+seed,k));',
+      '    if(hk.x>occ) continue;',
+      '    float a=A0*(0.55+0.75*hk.y), om=1.0+1.7*hc.z;',
+      '    float ar=om*uTime+TAU*hc.y;',
+      '    float wob=v*(0.7*sin(ar)/om+0.3*sin(2.3*ar)/(2.3*om));',
+      '    float dy=ly-(-0.30*P-wob);',
+      '    float xc=(c+0.5)*cw+(hc.z-0.5)*0.45*cw, sd=hc.y*50.0;',
+      '    float xd=xc+0.012*(0.7*sin((wy-dy)*8.3+sd)+0.3*sin((wy-dy)*19.1+sd*1.7));',
+      '    addCap(w,vec2(p.x-xd,dy),a,vec2(1.0,1.0+0.2*hk.y));',
+      '    if(dy>0.0){',
+      '      float tt=dy/(0.7*P);',
+      '      if(tt<1.0){',
+      '        float dx=p.x-xc, wt=a*0.5*(1.0-0.5*tt), s=dx/wt;',
+      '        if(abs(s)<1.0){',
+      '          float q=sqrt(1.0-s*s);',
+      '          w.film+=0.05*a*(1.0-tt)*(1.0-tt)*q*q*q;',
+      '          w.wet=max(w.wet,1.0-smoothstep(0.6*a,1.4*a,abs(dx)));',
+      '        }',
+      '      }',
+      '    }',
+      '  }',
+      '}',
+      'Water waterField(vec2 p){',
+      '  Water w; w.h=0.0; w.g=vec2(0.0); w.wet=0.0; w.film=0.0;',
+      '  float R=uRain;',
+      '  staticDrops(w,p,0.115,1.0,0.010,0.036,0.34*R,0.028);',
+      '  staticDrops(w,p,0.052,2.0,0.005,0.017,0.50*R,0.040);',
+      '  staticDrops(w,p,0.023,3.0,0.0015,0.0065,0.55*R,0.060);',
+      '  sliders(w,p,0.34,1.55,11.0,0.042,0.13,0.28+0.5*R);',
+      '  sliders(w,p,0.16,0.92,23.0,0.023,0.09,0.18+0.5*R);',
+      '  return w;',
+      '}',
+
+      'void main(){',
+      '  vec2 res=uRes.xy;',
+      '  vec2 p=(gl_FragCoord.xy-0.5*res)/(0.5*res.y);',
+      '  float px=2.0/res.y;',
+      '  vec2 pp=p+uMouse*0.018;',
+      '  Water w=waterField(p);',
+      '  vec3 n=normalize(vec3(-w.g,1.0));',
+      '  float cosi=n.z, h=w.h+w.film;',
+      '  float fogK=uFog*(1.0-w.wet);',
+      '  float blurOut=mix(0.022,0.042,fogK);',
+      '  vec3 colOut=scene(pp,blurOut);',
+      '  colOut=mix(colOut,vec3(0.030,0.036,0.048),0.42*fogK);',
+      // 室内暖灯 / 冷屏在玻璃上的淡淡反射
+      '  vec3 vd=normalize(vec3(p,1.6));',
+      '  float warn=pow(max(dot(vd,normalize(vec3(-0.45,0.55,-0.7))),0.0),40.0);',
+      '  float cool=pow(max(dot(vd,normalize(vec3(0.6,-0.35,-0.7))),0.0),30.0);',
+      '  colOut+=0.035*(vec3(1.0,0.60,0.30)*warn+vec3(0.30,0.50,1.0)*cool);',
+      '  vec3 col=colOut;',
+      '  float cov=clamp(w.h/(px*max(length(w.g),0.3)),0.0,1.0);',
+      '  if(cov>0.0){',
+      '    vec3 I=vec3(0.0,0.0,1.0);',
+      '    vec3 r=refract(I,-n,1.333);',
+      '    vec2 q=pp+1.6*r.xy/max(r.z,0.12);',
+      '    vec3 s=scene(q,0.004);',
+      // 色散近似：不额外采样场景，按法线倾角给红蓝通道做轻微色边
+      '    float edge=clamp(length(w.g)*h*26.0,0.0,1.0);',
+      '    vec3 colIn=vec3(s.r*(1.0+edge*0.22),s.g,s.b*(1.0-edge*0.20));',
+      '    colIn*=exp(-vec3(0.26,0.064,0.0165)*h*0.10);',
+      '    float fres=0.04+0.96*pow(1.0-cosi,5.0);',
+      '    col=mix(colOut,colIn*(1.0-fres),cov);',
+      '    vec3 refl=reflect(I,-n);',
+      '    float sp=pow(max(dot(normalize(refl),normalize(vec3(-0.4,0.5,-0.75))),0.0),50.0);',
+      '    col+=cov*sp*vec3(1.0,0.85,0.65)*1.5;',
+      '  }',
+      '  col*=0.95;',
+      '  col=(col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);',
+      '  col=pow(clamp(col,0.0,1.0),vec3(1.0/2.2));',
+      '  vec2 uv=gl_FragCoord.xy/res;',
+      '  col*=0.55+0.45*pow(16.0*uv.x*uv.y*(1.0-uv.x)*(1.0-uv.y),0.18);',
+      '  col+=(hash21(gl_FragCoord.xy+fract(uTime)*100.0)-0.5)*0.012;',
+      '  fragColor=vec4(col,1.0);',
+      '}'
+    ].join('\n')
+
+    var canvas = document.getElementById('gl')
+    var status = document.getElementById('status')
+    var gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    })
+
+    function fail (msg) {
+      status.textContent = msg
+      status.className = 'error'
+      document.body.dataset.ready = 'error'
+    }
+    if (!gl) { fail('此设备不支持 WebGL2'); return }
+
+    function shader (type, src) {
+      var s = gl.createShader(type)
+      gl.shaderSource(s, src)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(s) || '着色器编译失败')
+      }
+      return s
+    }
+
+    var program
+    try {
+      program = gl.createProgram()
+      gl.attachShader(program, shader(gl.VERTEX_SHADER, VERT))
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAG))
+      gl.linkProgram(program)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program) || '着色器链接失败')
+      }
+    } catch (e) { fail(e.message); return }
+
+    gl.useProgram(program)
+    var vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    var U = {
+      res: gl.getUniformLocation(program, 'uRes'),
+      time: gl.getUniformLocation(program, 'uTime'),
+      rain: gl.getUniformLocation(program, 'uRain'),
+      fog: gl.getUniformLocation(program, 'uFog'),
+      mouse: gl.getUniformLocation(program, 'uMouse')
+    }
+
+    var W = 0, H = 0
+    function resize () {
+      // 背景天生虚化，内部降采样肉眼几乎无差；上限避免 4K 桌面把片元着色器压垮
+      var scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.85
+      var w = Math.max(1, Math.round(window.innerWidth * scale))
+      var h = Math.max(1, Math.round(window.innerHeight * scale))
+      if (w > 1400) { h = Math.round(h * 1400 / w); w = 1400 }
+      if (w === W && h === H) return
+      W = canvas.width = w
+      H = canvas.height = h
+      gl.viewport(0, 0, W, H)
+    }
+    window.addEventListener('resize', resize)
+    resize()
+
+    var paused = false
+    var start = performance.now()
+    var last = 0
+    var mouseX = 0, mouseY = 0, targetX = 0, targetY = 0
+
+    function onMove (x, y) {
+      targetX = (x / window.innerWidth - 0.5) * 2
+      targetY = (0.5 - y / window.innerHeight) * 2
+    }
+    window.addEventListener('wallpapermousemove', function (e) {
+      if (e && e.detail) onMove(e.detail.x, e.detail.y)
+    })
+    window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY) })
+    window.addEventListener('wallpaperpause', function () { paused = true })
+    window.addEventListener('wallpaperresume', function () { paused = false })
+    document.addEventListener('visibilitychange', function () { last = 0 })
+
+    function frame (now) {
+      requestAnimationFrame(frame)
+      if (paused || document.hidden) { last = 0; return }
+      if (now - last < 1000 / 30) return
+      last = now
+
+      mouseX += (targetX - mouseX) * 0.06
+      mouseY += (targetY - mouseY) * 0.06
+      gl.uniform3f(U.res, W, H, 1)
+      gl.uniform1f(U.time, (now - start) / 1000)
+      gl.uniform1f(U.rain, 0.65)
+      gl.uniform1f(U.fog, 0.45)
+      gl.uniform2f(U.mouse, mouseX, mouseY)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    }
+    document.body.dataset.ready = '1'
+    requestAnimationFrame(frame)
+  })()
+  </script>
+</body>
+</html>

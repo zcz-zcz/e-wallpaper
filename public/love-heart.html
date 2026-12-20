@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>With Love 心之律动</title>
+<!--
+  With Love · 壁纸版（随音乐律动）
+  参照 pehaa 的 CodePen 作品重制：https://codepen.io/pehaa/pen/wvPgboY
+  原作：Three.js + GSAP（esm.sh），自带 ukulele.mp3 与远程贴图。
+  本壁纸：
+    - 零外链：three 已打进 ./love-heart/bundle.js，GLB 内嵌 base64，贴图程序生成
+    - 音乐由应用内播放器驱动：宿主派发 wallpapermusic{level,bass,playing}
+    - 无音乐时保持缓慢自转 / 心雨飘散（原作的静息态）
+  构建：node scripts/build-love-heart.js（源码 scripts/wallpaper-src/love-heart.js）
+-->
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #16000a;
+  }
+
+  body {
+    /* 首帧 WebGL 就绪前的底色，避免闪白 */
+    background: radial-gradient(120% 90% at 50% 58%, #1e0210 0%, #16000a 58%, #0d0006 100%);
+  }
+
+  canvas.webgl {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: default;
+  }
+</style>
+</head>
+<body>
+  <canvas class="webgl"></canvas>
+  <script src="./love-heart/bundle.js"></script>
+</body>
+</html>

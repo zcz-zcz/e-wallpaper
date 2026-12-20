@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Circuit Board · 电路板</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #04070f;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  /* 无 canvas 时的纯 CSS 兜底：静态电路板格纹 */
+  #fallback {
+    position: fixed;
+    inset: 0;
+    display: none;
+    background:
+      radial-gradient(80% 70% at 50% 50%, rgba(40, 80, 180, 0.18) 0%, rgba(6, 14, 32, 0) 70%),
+      repeating-linear-gradient(0deg, rgba(90, 140, 230, 0.07) 0 1px, transparent 1px 46px),
+      repeating-linear-gradient(90deg, rgba(90, 140, 230, 0.07) 0 1px, transparent 1px 46px),
+      linear-gradient(135deg, #050a18 0%, #0a1730 55%, #040914 100%);
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="fallback"></div>
+
+  <!--
+    Circuit Board · 电路板背景
+    参照 codepen.io/potassiumrich/pen/aNQKrr「Circuit Board」的观感重制：
+      原作 = 白底 + 深靛蓝 #1B1464 细走线 + 大量 r=2.8 焊盘，
+             用 stroke-dasharray/dashoffset 让所有线路在 2s 内逐条描绘出来。
+    这里保留「斜段 + 水平/垂直段交替的 PCB 走线 / 平行线束 / 小圆焊盘 / 描边生长」
+    四个核心特征，改为深色壁纸化 + 程序化自适应任意分辨率，并加入持续电流脉冲，
+    避免原作动画只播一次就静止。
+    - 纯 Canvas 2D 单文件，零外部依赖；无 info / stats UI
+    - 30fps 节流、dpr <= 1.5、生长完成后把静态层烘焙到离屏 canvas
+    - 交互：监听 window 的 wallpapermousemove / wallpaperpause / wallpaperresume（壁纸层转发）
+  -->
+  <script>
+  (function () {
+    'use strict'
+
+    var canvas = document.getElementById('scene')
+    var fallback = document.getElementById('fallback')
+    var ctx = null
+    try { ctx = canvas.getContext('2d') } catch (e) { ctx = null }
+    if (!ctx) {
+      fallback.style.display = 'block'
+      canvas.style.display = 'none'
+      return
+    }
+
+    var off = document.createElement('canvas')
+    var octx = off.getContext('2d')
+
+    var W = 0, H = 0, dpr = 1
+    var PAD = 28                 // 离屏画布四周留白，供视差平移
+    var GRID = 40
+    var traces = []              // 走线
+    var pads = []                // 焊盘
+    var pulses = []              // 电流脉冲
+    var chip = null
+    var staticReady = false
+    var bakeAt = 3.4             // 描边生长结束后烘焙静态层的时间点
+    var paused = false
+    var hidden = false
+    var simT = 0
+    var nextSpawn = 0.5
+    var last = performance.now()
+    var lastRender = 0
+    var FPS = 30
+    var parallax = { x: 0, y: 0, tx: 0, ty: 0 }
+    var mouse = { x: -9999, y: -9999 }
+
+    function rnd(s) { var x = Math.sin(s * 127.13 + 0.7) * 43758.5453; return x - Math.floor(x) }
+    function clamp(v, a, b) { return v < a ? a : (v > b ? b : v) }
+
+    // 局部坐标 (a 沿边方向, b 垂直向内) → 屏幕坐标
+    function toScreen(a, b, side) {
+      if (side === 0) return { x: a, y: b }             // top
+      if (side === 1) return { x: W - b, y: a }         // right
+      if (side === 2) return { x: a, y: H - b }         // bottom
+      return { x: b, y: a }                             // left
+    }
+
+    function makePath(points) {
+      var pts = [], segs = [], total = 0
+      for (var i = 0; i < points.length; i++) pts.push(points[i])
+      for (var j = 0; j < pts.length - 1; j++) {
+        var dx = pts[j + 1].x - pts[j].x
+        var dy = pts[j + 1].y - pts[j].y
+        var L = Math.sqrt(dx * dx + dy * dy)
+        segs.push(L)
+        total += L
+      }
+      return { pts: pts, segs: segs, total: total }
+    }
+
+    function buildGeometry() {
+      traces = []
+      pads = []
+      pulses = []
+      staticReady = false
+      simT = 0
+      nextSpawn = 0.5
+
+      GRID = clamp(Math.min(W, H) / 22, 24, 56)
+      var g = GRID
+      var groups = clamp(Math.round(W * H / 30000), 26, 64)
+      var cx = W / 2, cy = H / 2
+
+      // 1) 四边线束：斜段 + 水平/垂直段交替，一路延伸并汇聚到中心带
+      for (var gi = 0; gi < groups; gi++) {
+        var side = gi % 4
+        var along = (side === 0 || side === 2) ? W : H
+        var inwardMax = (side === 0 || side === 2) ? H : W
+        var centerA = (side === 0 || side === 2) ? cx : cy
+        var groupLines = 3 + Math.floor(rnd(gi * 31 + 9) * 3)   // 3~5 条平行线束
+        // 低差异序列让起点沿边铺匀，避免线束只挤在几处
+        var a0 = (0.02 + 0.96 * ((gi * 0.6180339887) % 1)) * along
+        var sgn = rnd(gi * 23 + 2) > 0.5 ? 1 : -1
+        var d1 = g * (0.9 + rnd(gi * 29 + 3) * 1.3)
+        var L1 = g * (1.0 + rnd(gi * 37 + 4) * 2.6)
+        var d2 = g * (0.4 + rnd(gi * 41 + 5) * 0.9)
+        var k1 = 0.28 + rnd(gi * 43 + 6) * 0.46
+        var b3 = g * 0.8 + L1 + d2 * 0.8
+        // 一部分线半途收住、一部分直达中心带，形成疏密层次
+        var far = rnd(gi * 47 + 7) > 0.34
+        var targetB = inwardMax * (far ? 0.36 + rnd(gi * 53 + 8) * 0.16 : 0.20 + rnd(gi * 59 + 9) * 0.12)
+        var targetA = centerA + (rnd(gi * 61 + 10) - 0.5) * along * 0.42
+        var shift = 9 + rnd(gi * 67 + 11) * 4
+
+        for (var j = 0; j < groupLines; j++) {
+          var seed = gi * 100 + j
+          var a = a0 + j * shift
+          var ta = targetA + (j - groupLines / 2) * shift * 0.6
+          var tb = Math.max(b3 + g * 0.9, targetB + (j - groupLines / 2) * shift * 0.25)
+          var a3 = a + sgn * d1 - sgn * d2
+          var a4 = a3 + (ta - a3) * k1
+          var b5 = b3 + (tb - b3) * 0.62
+          var p = []
+          p.push(toScreen(a, -8, side))
+          p.push(toScreen(a + sgn * d1, g * 0.8, side))                 // 斜段入板
+          p.push(toScreen(a + sgn * d1, g * 0.8 + L1, side))            // 垂直段
+          p.push(toScreen(a3, b3, side))                                  // 45° 转向
+          p.push(toScreen(a4, b3, side))                                  // 沿边段朝中心
+          p.push(toScreen(a4, b5, side))                                  // 继续向内
+          // 末段严格 0/45/90 折线：PCB 不会出现任意角度的长对角线
+          var diag = Math.min(tb - b5, Math.abs(ta - a4))
+          var sgn2 = ta >= a4 ? 1 : -1
+          var a6 = a4 + sgn2 * diag
+          p.push(toScreen(a6, b5 + diag, side))                           // 45° 斜
+          p.push(toScreen(a6, tb, side))                                  // 垂直补余
+          p.push(toScreen(ta, tb, side))                                  // 水平到目标
+          p.push(toScreen(ta, tb + g * (0.25 + rnd(seed * 3 + 12) * 0.9), side))
+
+          var path = makePath(p)
+          if (path.total < g * 2) continue
+          var hot = rnd(seed * 13 + 11) > 0.84
+          var tr = {
+            pts: path.pts,
+            segs: path.segs,
+            total: path.total,
+            // 逐条错峰生长；每组用同一个基准 delay 保持线束整齐
+            delay: (gi / groups) * 1.35 + rnd(gi * 19 + 7) * 0.25 + j * 0.035,
+            dur: 0.85 + rnd(seed * 17 + 13) * 0.65,
+            hot: hot,
+            width: hot ? 1.5 : 1.05,
+            color: hot ? 'rgba(96, 220, 244, 0.78)' : 'rgba(96, 138, 244, 0.62)',
+            glow: hot ? 'rgba(120, 226, 255, 0.9)' : 'rgba(150, 180, 255, 0.85)',
+            seed: seed
+          }
+          traces.push(tr)
+
+          // 焊盘：拐点 + 终点，小圆为主、终点偶发大圆（呼应原作大量 r=2.8 圆点）
+          if (rnd(seed * 7 + 21) > 0.28) {
+            addPad(p[1], 2.1 + rnd(seed * 3 + 23) * 1.1, tr, path.segs[0], false)
+            addPad(p[3], 2.1 + rnd(seed * 5 + 27) * 1.1, tr, path.segs[0] + path.segs[1] + path.segs[2], false)
+          }
+          if (rnd(seed * 11 + 29) > 0.42) {
+            var big = rnd(seed * 13 + 31) > 0.72
+            addPad(p[9], big ? 4.2 + rnd(seed + 33) * 2 : 2.4, tr, path.total, big)
+          }
+        }
+      }
+
+      // 2) 贯穿画面的长走线：横/纵各若干组，中间带两个 45° 折角，
+      //    填补中心带并呼应原作横贯整块板子的长线
+      var longs = clamp(Math.round(Math.max(W, H) / 150), 8, 16)
+      for (var li = 0; li < longs; li++) {
+        var horizontal = li % 2 === 0
+        var span = horizontal ? W : H
+        var cross = horizontal ? H : W
+        var base = (0.10 + 0.80 * ((li * 0.41421356) % 1)) * cross
+        var lsg = rnd(li * 71 + 3) > 0.5 ? 1 : -1
+        var bend = g * (1.0 + rnd(li * 73 + 5) * 2.0)
+        for (var lj = 0; lj < 2; lj++) {
+          var c0 = base + lj * 10
+          var c1 = c0 + lsg * bend
+          var c2 = c1 - lsg * g * 0.7
+          var lp = []
+          if (horizontal) {
+            lp.push({ x: -8, y: c0 })
+            lp.push({ x: span * 0.17, y: c0 })
+            lp.push({ x: span * 0.17 + g * 1.1, y: c1 })
+            lp.push({ x: span * 0.70, y: c1 })
+            lp.push({ x: span * 0.70 + g * 1.0, y: c2 })
+            lp.push({ x: span + 8, y: c2 })
+          } else {
+            lp.push({ x: c0, y: -8 })
+            lp.push({ x: c0, y: span * 0.17 })
+            lp.push({ x: c1, y: span * 0.17 + g * 1.1 })
+            lp.push({ x: c1, y: span * 0.70 })
+            lp.push({ x: c2, y: span * 0.70 + g * 1.0 })
+            lp.push({ x: c2, y: span + 8 })
+          }
+          var lpath = makePath(lp)
+          var ltr = {
+            pts: lpath.pts,
+            segs: lpath.segs,
+            total: lpath.total,
+            delay: 0.2 + rnd(li * 79 + 7) * 0.9,
+            dur: 0.9 + rnd(li * 83 + 9) * 0.5,
+            width: 1.1,
+            color: 'rgba(88, 132, 236, 0.56)',
+            glow: 'rgba(150, 190, 255, 0.8)',
+            seed: 9000 + li * 10 + lj
+          }
+          traces.push(ltr)
+          addPad(lp[2], 2.2, ltr, lpath.segs[0] + lpath.segs[1], false)
+          addPad(lp[4], 2.6, ltr, lpath.total - lpath.segs[lpath.segs.length - 1], false)
+        }
+      }
+
+      // 3) 中心焊盘环（原作中心是一圈密集小圆点）
+      var ringTr = { delay: 1.3, dur: 1.0, total: 1000 }
+      for (var ring = 0; ring < 3; ring++) {
+        var rr = g * (2.7 + ring * 0.9)
+        var cnt = 18 + ring * 8
+        for (var ci = 0; ci < cnt; ci++) {
+          var ang = (ci / cnt) * 6.283 + ring * 0.13
+          addPad(
+            { x: cx + Math.cos(ang) * rr, y: cy + Math.sin(ang) * rr * 0.72 },
+            1.4 + rnd(ring * 97 + ci * 3 + 1) * 0.9,
+            ringTr, 0, false
+          )
+        }
+      }
+
+      // 中央芯片：淡边框 + 引脚 + 内部点阵，给四周汇聚的走线一个视觉落点
+      chip = {
+        x: cx, y: cy,
+        w: g * 3.8, h: g * 2.8
+      }
+      bakeAt = 3.6
+    }
+
+    function addPad(pt, r, tr, appearAt, big) {
+      pads.push({ x: pt.x, y: pt.y, r: r, tr: tr, at: appearAt, big: big, phase: rnd(pads.length * 3.7 + 5) * 6.283 })
+    }
+
+    // ---------- 绘制 ----------
+    function drawBackground(c) {
+      var g = c.createLinearGradient(0, 0, W, H)
+      g.addColorStop(0, '#040813')
+      g.addColorStop(0.5, '#081226')
+      g.addColorStop(1, '#050a16')
+      c.fillStyle = g
+      c.fillRect(-PAD, -PAD, W + PAD * 2, H + PAD * 2)
+
+      var rg = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.62)
+      rg.addColorStop(0, 'rgba(38, 76, 168, 0.20)')
+      rg.addColorStop(0.55, 'rgba(24, 52, 120, 0.07)')
+      rg.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      c.fillStyle = rg
+      c.fillRect(-PAD, -PAD, W + PAD * 2, H + PAD * 2)
+
+      // 极淡的点阵，增加 PCB 基板质感
+      var step = GRID * 1.5
+      c.fillStyle = 'rgba(110, 150, 230, 0.055)'
+      for (var y = step * 0.5; y < H; y += step) {
+        for (var x = step * 0.5; x < W; x += step) c.fillRect(x, y, 1, 1)
+      }
+    }
+
+    // 按已生长长度裁剪描边（原作 stroke-dashoffset 的 Canvas 版）
+    function strokeTrace(c, tr, upto) {
+      if (upto <= 0 || tr.total <= 0) return
+      if (upto > tr.total) upto = tr.total
+      c.beginPath()
+      c.moveTo(tr.pts[0].x, tr.pts[0].y)
+      var acc = 0
+      for (var s = 0; s < tr.segs.length; s++) {
+        var L = tr.segs[s]
+        if (acc + L <= upto) {
+          c.lineTo(tr.pts[s + 1].x, tr.pts[s + 1].y)
+          acc += L
+        } else {
+          var f = (upto - acc) / L
+          if (f > 0) {
+            c.lineTo(
+              tr.pts[s].x + (tr.pts[s + 1].x - tr.pts[s].x) * f,
+              tr.pts[s].y + (tr.pts[s + 1].y - tr.pts[s].y) * f
+            )
+          }
+          break
+        }
+      }
+      c.strokeStyle = tr.color
+      c.lineWidth = tr.width
+      c.lineCap = 'round'
+      c.lineJoin = 'round'
+      c.stroke()
+    }
+
+    function grownOf(tr, t) {
+      return clamp((t - tr.delay) / tr.dur, 0, 1) * tr.total
+    }
+
+    function drawTraces(c, t) {
+      for (var i = 0; i < traces.length; i++) strokeTrace(c, traces[i], grownOf(traces[i], t))
+    }
+
+    function drawPads(c, t, withBlink) {
+      for (var i = 0; i < pads.length; i++) {
+        var p = pads[i]
+        if (t >= 0 && grownOf(p.tr, t) < p.at - 0.5) continue
+        c.beginPath()
+        c.arc(p.x, p.y, p.r, 0, 6.283)
+        c.fillStyle = p.big ? 'rgba(120, 170, 255, 0.42)' : 'rgba(104, 146, 236, 0.34)'
+        c.fill()
+        if (p.big) {
+          c.beginPath()
+          c.arc(p.x, p.y, p.r * 0.42, 0, 6.283)
+          c.fillStyle = 'rgba(206, 230, 255, 0.85)'
+          c.fill()
+        }
+      }
+      if (withBlink) {
+        // 少量焊盘缓慢呼吸，让静态层也有微弱生命感
+        for (var j = 0; j < pads.length; j += 7) {
+          var q = pads[j]
+          var a = 0.18 + 0.42 * (0.5 + 0.5 * Math.sin(simT * 1.4 + q.phase))
+          c.beginPath()
+          c.arc(q.x, q.y, q.r + 1.4, 0, 6.283)
+          c.fillStyle = 'rgba(150, 205, 255, ' + a.toFixed(3) + ')'
+          c.fill()
+        }
+      }
+    }
+
+    function drawChip(c) {
+      if (!chip) return
+      var x = chip.x - chip.w / 2, y = chip.y - chip.h / 2
+      c.save()
+      c.strokeStyle = 'rgba(112, 170, 255, 0.52)'
+      c.lineWidth = 1
+      var r = 8
+      c.beginPath()
+      c.moveTo(x + r, y)
+      c.lineTo(x + chip.w - r, y); c.quadraticCurveTo(x + chip.w, y, x + chip.w, y + r)
+      c.lineTo(x + chip.w, y + chip.h - r); c.quadraticCurveTo(x + chip.w, y + chip.h, x + chip.w - r, y + chip.h)
+      c.lineTo(x + r, y + chip.h); c.quadraticCurveTo(x, y + chip.h, x, y + chip.h - r)
+      c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y)
+      c.closePath()
+      // 略实一点的底色，在密集走线中给中心留出一块「净空」作为视觉落点
+      c.fillStyle = 'rgba(9, 20, 44, 0.88)'
+      c.fill()
+      c.stroke()
+
+      // 四边引脚
+      c.strokeStyle = 'rgba(120, 176, 255, 0.42)'
+      var n = 9
+      for (var i = 1; i < n; i++) {
+        var px = x + chip.w * i / n
+        c.beginPath(); c.moveTo(px, y - 9); c.lineTo(px, y); c.stroke()
+        c.beginPath(); c.moveTo(px, y + chip.h); c.lineTo(px, y + chip.h + 9); c.stroke()
+        var py = y + chip.h * i / n
+        c.beginPath(); c.moveTo(x - 9, py); c.lineTo(x, py); c.stroke()
+        c.beginPath(); c.moveTo(x + chip.w, py); c.lineTo(x + chip.w + 9, py); c.stroke()
+      }
+      // 内部点阵
+      c.fillStyle = 'rgba(150, 196, 255, 0.36)'
+      for (var a = 0; a < 5; a++) {
+        for (var b = 0; b < 3; b++) {
+          c.fillRect(x + chip.w * (0.22 + a * 0.14), y + chip.h * (0.3 + b * 0.2), 2, 2)
+        }
+      }
+      c.restore()
+    }
+
+    function drawVignette(c) {
+      var g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.30, W / 2, H / 2, Math.max(W, H) * 0.78)
+      g.addColorStop(0, 'rgba(0,0,0,0)')
+      g.addColorStop(1, 'rgba(0,2,8,0.62)')
+      c.fillStyle = g
+      c.fillRect(-PAD, -PAD, W + PAD * 2, H + PAD * 2)
+    }
+
+    function bakeStatic() {
+      off.width = Math.max(2, Math.floor((W + PAD * 2) * dpr))
+      off.height = Math.max(2, Math.floor((H + PAD * 2) * dpr))
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      octx.clearRect(0, 0, W + PAD * 2, H + PAD * 2)
+      octx.save()
+      octx.translate(PAD, PAD)
+      drawBackground(octx)
+      octx.lineCap = 'round'
+      octx.lineJoin = 'round'
+      for (var i = 0; i < traces.length; i++) {
+        octx.strokeStyle = traces[i].color
+        octx.lineWidth = traces[i].width
+        strokeTrace(octx, traces[i], traces[i].total)
+      }
+      drawPads(octx, -1, false)
+      drawChip(octx)
+      drawVignette(octx)
+      octx.restore()
+      staticReady = true
+    }
+
+    function pointAt(tr, d) {
+      if (d <= 0) return tr.pts[0]
+      if (d >= tr.total) return tr.pts[tr.pts.length - 1]
+      var acc = 0
+      for (var s = 0; s < tr.segs.length; s++) {
+        var L = tr.segs[s]
+        if (acc + L >= d) {
+          var f = (d - acc) / L
+          return {
+            x: tr.pts[s].x + (tr.pts[s + 1].x - tr.pts[s].x) * f,
+            y: tr.pts[s].y + (tr.pts[s + 1].y - tr.pts[s].y) * f
+          }
+        }
+        acc += L
+      }
+      return tr.pts[tr.pts.length - 1]
+    }
+
+    function spawnPulse() {
+      if (!traces.length) return
+      var idx = Math.floor(rnd(simT * 97 + pulses.length * 13) * traces.length) % traces.length
+      var tr = traces[idx]
+      pulses.push({
+        tr: tr,
+        d: 0,
+        speed: GRID * (7 + rnd(simT * 41 + idx) * 9),
+        hue: tr.hot ? 'rgba(150, 240, 255, 1)' : 'rgba(168, 202, 255, 1)'
+      })
+    }
+
+    function updatePulses(dt) {
+      if (simT > nextSpawn && pulses.length < 20) {
+        spawnPulse()
+        if (rnd(simT * 53) > 0.66) spawnPulse()
+        nextSpawn = simT + 0.16 + rnd(simT * 61) * 0.34
+      }
+      for (var i = pulses.length - 1; i >= 0; i--) {
+        pulses[i].d += pulses[i].speed * dt
+        if (pulses[i].d > pulses[i].tr.total + 52) pulses.splice(i, 1)
+      }
+    }
+
+    function drawPulses(c, px, py) {
+      for (var i = 0; i < pulses.length; i++) {
+        var p = pulses[i]
+        var tr = p.tr
+        var trail = 44
+        var N = 7
+        c.strokeStyle = p.hue
+        c.lineCap = 'round'
+        for (var s = 0; s < N; s++) {
+          var d1 = p.d - trail + (trail / N) * s
+          var d2 = p.d - trail + (trail / N) * (s + 1)
+          if (d2 <= 0 || d1 >= tr.total) continue
+          var a = pointAt(tr, Math.max(0, d1))
+          var b = pointAt(tr, Math.min(tr.total, d2))
+          c.globalAlpha = ((s + 1) / N) * 0.8
+          c.lineWidth = 1 + (s / N) * 1.8
+          c.beginPath()
+          c.moveTo(a.x + px, a.y + py)
+          c.lineTo(b.x + px, b.y + py)
+          c.stroke()
+        }
+        var h = pointAt(tr, Math.min(tr.total, p.d))
+        var hx = h.x + px, hy = h.y + py
+        var rg = c.createRadialGradient(hx, hy, 0, hx, hy, 8)
+        rg.addColorStop(0, 'rgba(226, 250, 255, 0.95)')
+        rg.addColorStop(0.35, 'rgba(130, 216, 255, 0.42)')
+        rg.addColorStop(1, 'rgba(100, 190, 255, 0)')
+        c.globalAlpha = 1
+        c.fillStyle = rg
+        c.fillRect(hx - 8, hy - 8, 16, 16)
+      }
+      c.globalAlpha = 1
+    }
+
+    function drawMouseGlow(c, px, py) {
+      if (mouse.x < -1000) return
+      var mx = mouse.x + px, my = mouse.y + py
+      var rg = c.createRadialGradient(mx, my, 0, mx, my, 170)
+      rg.addColorStop(0, 'rgba(90, 170, 255, 0.10)')
+      rg.addColorStop(1, 'rgba(90, 170, 255, 0)')
+      c.fillStyle = rg
+      c.fillRect(mx - 170, my - 170, 340, 340)
+      // 光标附近的焊盘提亮
+      for (var i = 0; i < pads.length; i++) {
+        var p = pads[i]
+        var dx = p.x - mouse.x, dy = p.y - mouse.y
+        if (dx * dx + dy * dy > 150 * 150) continue
+        c.beginPath()
+        c.arc(p.x + px, p.y + py, p.r + 1, 0, 6.283)
+        c.fillStyle = 'rgba(180, 226, 255, 0.62)'
+        c.fill()
+      }
+    }
+
+    function render() {
+      // 视差：整体几何最多偏移 ±6px，离屏画布的 PAD 留白保证边缘不露底
+      var ox = parallax.x * 6
+      var oy = parallax.y * 6
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, W, H)
+
+      if (staticReady) {
+        ctx.drawImage(off, -PAD + ox, -PAD + oy, W + PAD * 2, H + PAD * 2)
+        ctx.save()
+        ctx.translate(ox, oy)
+        drawPadsBlinkOnly(ctx)
+        ctx.restore()
+      } else {
+        ctx.save()
+        ctx.translate(ox, oy)
+        drawBackground(ctx)
+        drawTraces(ctx, simT)
+        drawPads(ctx, simT, false)
+        drawChip(ctx)
+        drawVignette(ctx)
+        ctx.restore()
+      }
+
+      ctx.save()
+      ctx.translate(ox, oy)
+      drawPulses(ctx, 0, 0)
+      drawMouseGlow(ctx, 0, 0)
+      ctx.restore()
+    }
+
+    // 烘焙后每帧只叠加少量呼吸焊盘，不重画整层
+    function drawPadsBlinkOnly(c) {
+      for (var j = 0; j < pads.length; j += 7) {
+        var q = pads[j]
+        var a = 0.14 + 0.40 * (0.5 + 0.5 * Math.sin(simT * 1.4 + q.phase))
+        c.beginPath()
+        c.arc(q.x, q.y, q.r + 1.4, 0, 6.283)
+        c.fillStyle = 'rgba(150, 205, 255, ' + a.toFixed(3) + ')'
+        c.fill()
+      }
+    }
+
+    function frame(now) {
+      requestAnimationFrame(frame)
+      var dt = (now - last) / 1000
+      last = now
+      if (dt > 0.1) dt = 0.1
+      if (paused || hidden) return
+
+      simT += dt
+      parallax.x += (parallax.tx - parallax.x) * Math.min(1, dt * 3)
+      parallax.y += (parallax.ty - parallax.y) * Math.min(1, dt * 3)
+      updatePulses(dt)
+      if (!staticReady && simT >= bakeAt) bakeStatic()
+
+      if (now - lastRender < 1000 / FPS) return
+      lastRender = now
+      render()
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      W = window.innerWidth
+      H = window.innerHeight
+      canvas.width = Math.max(2, Math.floor(W * dpr))
+      canvas.height = Math.max(2, Math.floor(H * dpr))
+      canvas.style.width = W + 'px'
+      canvas.style.height = H + 'px'
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      buildGeometry()
+    }
+
+    // ---------- 交互 ----------
+    function onMove(x, y) {
+      mouse.x = x
+      mouse.y = y
+      parallax.tx = (x / window.innerWidth) * 2 - 1
+      parallax.ty = -((y / window.innerHeight) * 2 - 1)
+    }
+    window.addEventListener('wallpapermousemove', function (e) {
+      var d = (e && e.detail) || {}
+      if (d.x == null || d.y == null) return
+      onMove(d.x, d.y)
+    })
+    window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY) })
+    window.addEventListener('wallpaperpause', function () { paused = true })
+    window.addEventListener('wallpaperresume', function () { paused = false; last = performance.now() })
+    document.addEventListener('visibilitychange', function () {
+      hidden = document.hidden
+      if (!hidden) last = performance.now()
+    })
+    window.addEventListener('resize', resize)
+
+    resize()
+    requestAnimationFrame(frame)
+  })()
+  </script>
+</body>
+</html>

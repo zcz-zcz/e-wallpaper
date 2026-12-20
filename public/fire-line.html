@@ -1,0 +1,288 @@
+<!doctype html>
+<!--
+  火线 · 壁纸版
+  视觉参考：用户提供的参考图（中间高、两侧低的火堆 + 向上翻卷的灰色烟柱 + 密集火星）。
+  独立实现：WebGL2 单 pass，山丘形火焰高度场 + 多层上升湍流 + 竖向撕裂暗缝，
+  底边炽光辉光，中央大团漂移烟柱，双层网格火星。零外链、可离线常驻。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>火线 · 壁语</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+    #gl {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #status {
+      position: fixed;
+      right: 14px;
+      bottom: 12px;
+      font: 12px/1.4 system-ui, sans-serif;
+      color: #9aa7b8;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #status.error { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <canvas id="gl" role="img" aria-label="黑色背景中央高两侧低的火堆，火舌翻卷、火星飘散、烟柱上升"></canvas>
+  <p id="status" role="status"></p>
+  <script>
+  (function () {
+    'use strict'
+
+    var VERT = [
+      '#version 300 es',
+      'void main(){',
+      '  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);',
+      '  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);',
+      '}'
+    ].join('\n')
+
+    var FRAG = [
+      '#version 300 es',
+      'precision highp float;',
+      'out vec4 fragColor;',
+      'uniform vec3  uRes;',
+      'uniform float uTime;',
+      'uniform vec2  uMouse;',
+
+      // 哈希 value noise
+      'float hash13(vec3 p){ p=fract(p*0.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }',
+      'float noise3(vec3 p){',
+      '  vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+      '  float n000=hash13(i), n100=hash13(i+vec3(1,0,0));',
+      '  float n010=hash13(i+vec3(0,1,0)), n110=hash13(i+vec3(1,1,0));',
+      '  float n001=hash13(i+vec3(0,0,1)), n101=hash13(i+vec3(1,0,1));',
+      '  float n011=hash13(i+vec3(0,1,1)), n111=hash13(i+vec3(1,1,1));',
+      '  return mix(mix(mix(n000,n100,f.x),mix(n010,n110,f.x),f.y),',
+      '             mix(mix(n001,n101,f.x),mix(n011,n111,f.x),f.y),f.z);',
+      '}',
+      'float fbm3(vec3 p){',
+      '  float s=0.0, a=0.5;',
+      '  for(int i=0;i<3;i++){ s+=a*noise3(p); p=p*2.03+vec3(17.3,9.1,5.7); a*=0.5; }',
+      '  return s;',
+      '}',
+      'float fbm4(vec3 p){',
+      '  float s=0.0, a=0.5;',
+      '  for(int i=0;i<4;i++){ s+=a*noise3(p); p=p*2.03+vec3(17.3,9.1,5.7); a*=0.5; }',
+      '  return s;',
+      '}',
+      'float prng(vec2 seed){',
+      '  seed=fract(seed*vec2(5.3983,5.4427));',
+      '  seed+=dot(seed.yx,seed.xy+vec2(21.5351,14.3137));',
+      '  return fract(seed.x*seed.y*95.4337);',
+      '}',
+      // 黑体色带：暗红 → 橙 → 黄 → 白热
+      'vec3 fireRamp(float f){',
+      '  f=clamp(f,0.0,1.0);',
+      '  return 1.55*vec3(f, f*f*f, f*f*f*f*f*f);',
+      '}',
+
+      'void main(){',
+      '  vec2 frag=gl_FragCoord.xy;',
+      '  vec2 res=uRes.xy;',
+      '  float t=uTime;',
+      '  float asp=res.x/res.y;',
+      '  vec2 p=vec2((frag.x/res.x-0.5)*asp, frag.y/res.y);',
+      '  float x=p.x;',
+
+      // —— 火焰高度场：中间高、两侧低的山丘轮廓 ——
+      '  float domeA=1.0-smoothstep(0.04,0.62,abs(x));',
+      '  float dome=pow(max(domeA,0.0),1.55);',
+      '  dome*=0.86+0.28*noise3(vec3(x*1.5,t*0.16,7.0));',   // 左右不对称，避免完美弧线
+      '  float hLow=fbm3(vec3(x*2.1, t*0.11, 1.3));',
+      '  float hMid=fbm3(vec3(x*6.4, t*0.40, 9.1));',
+      '  float hHi=fbm3(vec3(x*19.0, t*1.10, 3.3));',
+      '  float hTop=(0.010+0.360*hLow+0.180*hMid+0.110*hHi)*(1.62*dome);',
+      // 上升气流带来的横向摆动（越往上越明显）
+      '  float sway=(fbm3(vec3(x*1.7, t*0.30, 4.4))-0.5)*0.050+(fbm3(vec3(x*4.6,t*0.65,7.7))-0.5)*0.018;',
+      '  float xs=x+sway*p.y*2.4+0.012*uMouse.x*p.y;',
+      // 丝缕坐标额外扭曲，避免出现规则竖条
+      '  float xs2=xs+(fbm3(vec3(x*2.6, p.y*1.8-t*0.6, t*0.35))-0.5)*(0.05+0.16*p.y);',
+
+      // —— 上升湍流：两层不同尺度，向上滚动 ——
+      '  float n1=fbm4(vec3(xs*4.0, p.y*3.0-t*2.6, t*0.45));',
+      '  float n2=fbm4(vec3(xs*11.0+3.0, p.y*6.6-t*4.4, t*0.90+2.0));',
+      '  float turb=n1*0.58+n2*0.42;',
+      // 竖向丝缕：纵向频率低、横向频率高 → 细长火舌；纵向也留变化，避免整列等宽
+      '  float fil=fbm3(vec3(xs2*30.0, p.y*7.5-t*4.6, t*1.05));',
+      '  float fil2=fbm3(vec3(xs2*92.0, p.y*17.0-t*7.4, t*1.70+3.0));',
+
+      // —— 火体：贴底成带，向上碎成细舌 ——
+      '  float vv=p.y/max(hTop,0.004);',
+      '  float body=smoothstep(0.0,0.05,vv)*(1.0-smoothstep(0.80,1.02,vv));',
+      '  float wisp=smoothstep(0.43,0.62, turb*0.54+fil*0.40+fil2*0.18);',
+      '  float heat=body*wisp*(0.40+0.60*turb);',
+      // 上半段引入脱离的小火团（顶部碎块）
+      '  float det=smoothstep(0.28,0.82, fbm3(vec3(xs2*44.0, p.y*20.0-t*9.0, t*2.0)));',
+      '  heat*=mix(1.0, 0.15+0.95*det, smoothstep(0.30,0.95,vv));',
+      // 底边炽热薄层：整条底边的高光（随山丘轮廓变弱）
+      '  float core=exp(-p.y*78.0)*(0.50+0.38*noise3(vec3(x*11.0,t*3.2,1.0)))*dome;',
+      '  heat=max(heat, core);',
+      '  heat=clamp(heat,0.0,1.0);',
+      '  heat=heat*heat*(3.0-2.0*heat)*0.96;',
+      '  vec3 fire=fireRamp(heat);',
+      // 中央热区：山丘峰值处的一团强光，让构图聚焦
+      '  float hot=exp(-length(vec2(x*2.3,(p.y-0.020)*2.4))*2.3)*dome;',
+      '  fire+=vec3(1.0,0.52,0.15)*hot*0.18*(0.7+0.6*turb);',
+      // 火焰上方的暖色辉光
+      '  float halo=exp(-p.y*9.0)*(0.35+0.40*turb)*(0.02+0.98*dome);',
+
+      // —— 烟：中央细长柱，底部被火照亮偏暖，高处冷灰 ——
+      '  float smN=fbm4(vec3(xs*1.5+0.45*sin(t*0.21), p.y*1.15-t*0.46, t*0.13));',
+      '  float smN2=fbm3(vec3(xs*3.8, p.y*2.4-t*0.85, t*0.30+5.0));',
+      '  float smN3=fbm3(vec3(xs*9.0, p.y*4.6-t*1.4, t*0.55+9.0));',           // 丝缕结构
+      '  float smDens=smN*0.70+smN2*0.46;',
+      '  float sm=smoothstep(0.30,0.76,smDens)*(0.55+0.80*smN3);',             // 挖出内部暗丝
+      '  float smMask=smoothstep(0.16,0.40,p.y)*smoothstep(0.98,0.40,p.y)*smoothstep(0.48+0.20*p.y,0.02,abs(x));',
+      '  float lit=exp(-max(p.y-hTop*0.9,0.0)*4.5);',
+      '  vec3 smokeCol=mix(vec3(0.128,0.124,0.120), vec3(0.28,0.13,0.05), lit*0.55);',
+      '  vec3 smoke=smokeCol*sm*smMask*(0.86+0.92*lit);',
+
+      // —— 火星：两层网格，细亮点向上飘 ——
+      '  vec3 sparks=vec3(0.0);',
+      '  for(int k=0;k<2;k++){',
+      '    float gk=float(k);',
+      '    float grid=k==0 ? 23.0 : 45.0;',
+      '    float spd=k==0 ? 130.0 : 76.0;',
+      '    vec2 sc=frag-vec2(0.0,spd*t);',
+      '    sc.x+=(k==0 ? 15.0 : 6.0)*sin(sc.y*0.021+t*1.10+gk);',
+      '    sc-=grid*0.50*vec2(fbm3(vec3(sc*0.012,t*0.42+gk)), fbm3(vec3(sc*0.012,t*0.42+gk)+vec3(31.0,17.0,5.0)));',
+      '    vec2 gi=floor(sc/grid);',
+      '    float sr=prng(gi+gk*17.0);',
+      '    float life=clamp(1.0-(gi.y+spd*t/grid)/(34.0-20.0*sr),0.0,1.0);',
+      '    if(life>0.0){',
+      '      vec2 md=mod(sc,grid)-0.5*grid;',
+      '      vec2 q=vec2(md.x*1.45, md.y*0.78);',
+      '      float g=max(0.0,1.0-length(q)/(0.65+1.7*sr));',
+      '      sparks+=pow(g,2.0)*life*pow(sr,1.8)*vec3(1.0,0.44,0.10);',
+      '    }',
+      '  }',
+      '  sparks*=(0.02+0.98*dome)*smoothstep(-0.01,0.03,p.y)*smoothstep(1.00,0.28,p.y);',
+
+      // —— 合成 ——
+      '  vec3 col=vec3(0.050,0.014,0.004)*exp(-p.y*3.6)*dome;',
+      '  col+=vec3(1.0,0.34,0.06)*halo*0.10;',
+      '  col+=fire;',
+      '  col+=smoke;',
+      '  col+=sparks;',
+      // 暗角
+      '  vec2 vg=(frag/res-0.5)*vec2(1.0,1.25);',
+      '  col*=1.0-0.50*dot(vg,vg);',
+      // 指数曝光
+      '  col=1.0-exp(-col*1.30);',
+      '  col=pow(max(col,0.0),vec3(0.92));',
+      '  fragColor=vec4(col,1.0);',
+      '}'
+    ].join('\n')
+
+    var canvas = document.getElementById('gl')
+    var status = document.getElementById('status')
+    var gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    })
+
+    function fail (msg) {
+      status.textContent = msg
+      status.className = 'error'
+      document.body.dataset.ready = 'error'
+    }
+    if (!gl) { fail('此设备不支持 WebGL2'); return }
+
+    function shader (type, src) {
+      var s = gl.createShader(type)
+      gl.shaderSource(s, src)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(s) || '着色器编译失败')
+      }
+      return s
+    }
+
+    var program
+    try {
+      program = gl.createProgram()
+      gl.attachShader(program, shader(gl.VERTEX_SHADER, VERT))
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAG))
+      gl.linkProgram(program)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program) || '着色器链接失败')
+      }
+    } catch (e) { fail(e.message); return }
+
+    gl.useProgram(program)
+    var vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    var U = {
+      res: gl.getUniformLocation(program, 'uRes'),
+      time: gl.getUniformLocation(program, 'uTime'),
+      mouse: gl.getUniformLocation(program, 'uMouse')
+    }
+
+    var W = 0, H = 0
+    function resize () {
+      var scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.85
+      var w = Math.max(1, Math.round(window.innerWidth * scale))
+      var h = Math.max(1, Math.round(window.innerHeight * scale))
+      if (w > 1400) { h = Math.round(h * 1400 / w); w = 1400 }
+      if (w === W && h === H) return
+      W = canvas.width = w
+      H = canvas.height = h
+      gl.viewport(0, 0, W, H)
+    }
+    window.addEventListener('resize', resize)
+    resize()
+
+    var paused = false
+    var start = performance.now()
+    var last = 0
+    var mouseX = 0, mouseY = 0, targetX = 0, targetY = 0
+
+    function onMove (x, y) {
+      targetX = (x / window.innerWidth - 0.5) * 2
+      targetY = (0.5 - y / window.innerHeight) * 2
+    }
+    window.addEventListener('wallpapermousemove', function (e) {
+      if (e && e.detail) onMove(e.detail.x, e.detail.y)
+    })
+    window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY) })
+    window.addEventListener('wallpaperpause', function () { paused = true })
+    window.addEventListener('wallpaperresume', function () { paused = false })
+    document.addEventListener('visibilitychange', function () { last = 0 })
+
+    function frame (now) {
+      requestAnimationFrame(frame)
+      if (paused || document.hidden) { last = 0; return }
+      if (now - last < 1000 / 30) return
+      last = now
+
+      mouseX += (targetX - mouseX) * 0.05
+      mouseY += (targetY - mouseY) * 0.05
+      gl.uniform3f(U.res, W, H, 1)
+      gl.uniform1f(U.time, (now - start) / 1000)
+      gl.uniform2f(U.mouse, mouseX, mouseY)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    }
+    document.body.dataset.ready = '1'
+    requestAnimationFrame(frame)
+  })()
+  </script>
+</body>
+</html>

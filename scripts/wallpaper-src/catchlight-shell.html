@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Catchlight Muse</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; height:100%; overflow:hidden; background:transparent; }
+  #stage { position:absolute; inset:0; }
+  #stage canvas { display:block; width:100%; height:100%; }
+  #err {
+    position:absolute; left:12px; top:12px; max-width:80%;
+    color:#e8e8e8; background:rgba(20,20,28,.72); border:1px solid rgba(255,255,255,.14);
+    font:12px/1.5 ui-monospace,Consolas,monospace; padding:8px 10px; border-radius:8px;
+    white-space:pre-wrap; display:none; pointer-events:none;
+  }
+  body.failed #err { display:block; }
+  /* Thumb mode: keep only the character, hide any debug chrome. */
+  body.thumb #err { display:none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="err"></div>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

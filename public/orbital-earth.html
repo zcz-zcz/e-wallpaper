@@ -1,0 +1,346 @@
+<!doctype html>
+<!--
+  轨道地球 · 壁纸版
+  视觉参考：https://www.shadertoy.com/view/s3yXzw （"OrbitalFlight" by Patrice Terrier，CC-BY-NC-SA-4.0）
+  本页为独立实现，未复制原作代码：仅保留「近地轨道视角的地球弧边 / 左侧日出 / 大气辉光 /
+  云海陆块 / 夜面城市灯 / 极光 / 星空流星」的视觉特征。原作用 72 步云塔 raymarch +
+  56 步极光 raymarch，不适合壁纸常驻；这里改为球面求交 + 程序化噪声，单次地表采样。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>轨道地球 · 壁语</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #01030a;
+    }
+    #gl {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #status {
+      position: fixed;
+      right: 14px;
+      bottom: 12px;
+      font: 12px/1.4 system-ui, sans-serif;
+      color: #9aa7b8;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #status.error { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <canvas id="gl" role="img" aria-label="从近地轨道俯瞰地球，左侧日出照亮大气边缘，右侧夜面亮起城市灯火与极光"></canvas>
+  <p id="status" role="status"></p>
+  <script>
+  (function () {
+    'use strict'
+
+    var VERT = [
+      '#version 300 es',
+      'void main(){',
+      '  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);',
+      '  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);',
+      '}'
+    ].join('\n')
+
+    var FRAG = [
+      '#version 300 es',
+      'precision highp float;',
+      'out vec4 fragColor;',
+      'uniform vec3  uRes;',
+      'uniform float uTime;',
+      'uniform vec2  uMouse;',
+
+      'float hash21(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }',
+      'vec2  hash22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }',
+
+      'float noise(vec2 p){',
+      '  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+      '  return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);',
+      '}',
+      'float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*noise(p); p=p*2.03+vec2(11.7,5.3); a*=0.5; } return s; }',
+      'float fbm3(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<3;i++){ s+=a*noise(p); p=p*2.07+7.1; a*=0.5; } return s; }',
+
+      'float hitSphere(vec3 ro, vec3 rd, float r){',
+      '  float b=dot(ro,rd), c=dot(ro,ro)-r*r, h=b*b-c;',
+      '  return h<0.0 ? -1.0 : -b-sqrt(h);',
+      '}',
+
+      // 稀疏点光：星星与夜面城市共用，按像素宽度自适应避免闪烁
+      'float points(vec2 g, float dens, float fw){',
+      '  vec2 id=floor(g), f=fract(g);',
+      '  float r=max(0.09,0.7*fw), e=0.0;',
+      '  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){',
+      '    vec2 c=id+vec2(float(i),float(j));',
+      '    if(hash21(c)>dens) continue;',
+      '    vec2 o=hash22(c+7.3);',
+      '    vec2 d=f-vec2(float(i),float(j))-o;',
+      '    e+=(0.45+0.55*hash21(c+3.1))*exp(-dot(d,d)/(r*r));',
+      '  }',
+      '  return e;',
+      '}',
+
+      'vec3 starField(vec2 uv, vec3 rd, float alt){',
+      '  float sky=smoothstep(0.05,0.55,uv.y)*smoothstep(1.0,12.0,alt);',
+      '  vec2 su=vec2(rd.x*3.0, atan(rd.y,rd.z)*0.60)*220.0;',
+      '  float st=points(su,0.028,length(vec2(dFdx(su.x),dFdy(su.y))));',
+      '  float st2=points(su*2.13+31.0,0.014,length(vec2(dFdx(su.x),dFdy(su.y)))*2.0);',
+      '  return vec3(0.72,0.82,1.00)*(st*0.55+st2*0.30)*sky;',
+      '}',
+
+      'vec3 meteor(vec2 uv, float t){',
+      '  float per=11.0, k=floor(t/per), ph=fract(t/per)*per;',
+      '  float h=hash21(vec2(k,1.0));',
+      '  if(h>0.55) return vec3(0.0);',
+      '  float dur=0.7+0.5*hash21(vec2(k,2.0));',
+      '  float st=hash21(vec2(k,3.0))*(per-dur);',
+      '  float a=(ph-st)/dur;',
+      '  if(a<0.0||a>1.0) return vec3(0.0);',
+      '  vec2 p0=vec2(mix(-1.4,0.9,h),0.55+0.25*hash21(vec2(k,4.0)));',
+      '  vec2 dir=normalize(vec2(-1.0,-0.42));',
+      '  vec2 head=p0+dir*a*1.15;',
+      '  vec2 d=uv-head;',
+      '  float along=-dot(d,dir), across=abs(d.x*dir.y-d.y*dir.x);',
+      '  float px=0.0035;',
+      '  float tail=smoothstep(0.28,0.0,along)*step(-px,along);',
+      '  float w=exp(-across*across/(px*px));',
+      '  float fade=smoothstep(0.0,0.14,a)*smoothstep(1.0,0.68,a);',
+      '  return vec3(0.82,0.90,1.00)*w*tail*tail*fade*1.2;',
+      '}',
+
+      // 地表：海陆 + 云带 + 夜面城市灯，单次采样
+      'vec3 surface(vec3 p, vec3 rd, float xs, float t){',
+      '  vec3 n=normalize(p);',
+      // 用笛卡尔投影 (n.x, n.z) 而非球面经纬度：地平线附近 n.y 几乎不变，
+      // 任何以 n.y 为纵轴的映射都会把噪声拉成竖纹；n.z 沿视线变化充分。
+      '  vec2 q=vec2(n.x,n.z+t*0.0055)*70.0;',
+      '  float day=1.0-smoothstep(0.0,0.55,xs);',
+      '  vec2 warp=0.8*vec2(fbm(q*0.7+3.0),fbm(q*0.7+9.0));',
+      '  float land=fbm(q*0.55+warp);',
+      '  float m=smoothstep(0.46,0.56,land);',
+      '  float tone=fbm(q*1.6+17.0);',
+      '  vec3 sea=mix(vec3(0.020,0.045,0.095),vec3(0.075,0.150,0.255),day);',
+      '  vec3 grd=mix(vec3(0.075,0.070,0.070),vec3(0.235,0.215,0.185),day);',
+      '  vec3 col=mix(sea,grd,m)*(0.70+0.60*tone);',
+      // 层云 + 小块积云
+      '  vec2 cq=q*2.2+vec2(t*0.016,0.0);',
+      '  vec2 cw=0.7*vec2(fbm(cq*0.5),fbm(cq*0.5+4.0));',
+      '  float cl=smoothstep(0.53,0.70,fbm(cq+cw))*smoothstep(0.35,0.62,fbm3(cq*1.5+2.0));',
+      '  vec3 cc=mix(vec3(0.075,0.085,0.115),vec3(0.72,0.77,0.84),day);',
+      '  col=mix(col,cc,cl*0.88);',
+      // 晨昏线附近低云被点亮
+      '  float zone=smoothstep(0.10,0.28,xs)*(1.0-smoothstep(0.40,0.58,xs));',
+      '  col+=vec3(0.85,0.38,0.16)*cl*zone*0.55;',
+      // 掠射角雾化
+      '  float graze=1.0-clamp(dot(n,-rd),0.0,1.0);',
+      '  float hz=pow(smoothstep(0.55,0.99,graze),1.7);',
+      '  vec3 hcol=mix(vec3(0.18,0.28,0.44),vec3(0.72,0.86,1.00),day);',
+      '  hcol=mix(hcol,vec3(1.00,0.58,0.28),zone*0.7);',
+      '  col=mix(col,hcol,hz*0.55);',
+      '  col+=vec3(0.92,0.96,1.00)*cl*hz*day*0.45;',
+      '  col*=0.10+0.90*(1.0-smoothstep(0.45,0.98,xs));',
+      // 夜面城市灯
+      '  float night=smoothstep(0.40,0.64,xs);',
+      '  if(night*m>0.0){',
+      '    float lt=points(q*3.4,0.20*m,0.016)+0.30*points(q*6.6+9.0,0.12*m,0.030);',
+      '    lt*=(1.0-0.80*cl)*(1.0-hz);',
+      '    col+=vec3(1.00,0.60,0.26)*lt*night*0.62;',
+      '  }',
+      // 夜面风暴闪电
+      '  float storm=night*smoothstep(0.48,0.68,fbm(q*0.35+50.0));',
+      '  if(storm>0.0){',
+      '    vec2 g=q*0.09, id=floor(g), f=fract(g);',
+      '    float lg=0.0;',
+      '    for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){',
+      '      vec2 c=id+vec2(float(i),float(j));',
+      '      if(hash21(c+7.0)>0.6) continue;',
+      '      float tt=t*1.7+hash21(c+8.0)*40.0;',
+      '      float fr=fract(tt);',
+      '      if(hash21(c+floor(tt)*13.0+9.0)<0.985) continue;',
+      '      vec2 o=vec2(hash21(c+10.0),hash21(c+11.0));',
+      '      vec2 dv=f-vec2(float(i),float(j))-o;',
+      '      lg+=(exp(-dot(dv,dv)/0.10)*0.7+exp(-dot(dv,dv)/0.02)*0.6)*exp(-fr*16.0);',
+      '    }',
+      '    col+=vec3(0.58,0.70,1.00)*lg*storm*0.9;',
+      '  }',
+      '  return col;',
+      '}',
+
+      // 大气辉光：视线到球心最近距离决定高度，左侧暖、右侧冷
+      'vec3 atmosphere(float alt, float xs, float t){',
+      '  float day=1.0-smoothstep(0.0,0.55,xs);',
+      '  vec3 band=mix(vec3(0.16,0.30,0.56),vec3(0.40,0.70,1.00),day);',
+      '  vec3 col=band*exp(-alt/9.0)*1.05;',
+      '  col+=vec3(0.78,0.92,1.00)*exp(-alt/2.2)*(0.12+0.88*day)*0.85;',
+      '  col+=vec3(0.02,0.05,0.14)*exp(-alt/34.0)*0.8;',
+      '  float sr=(0.55+0.45*sin(t*0.22))*(1.0-smoothstep(0.0,0.42,xs));',
+      '  col+=vec3(1.00,0.40,0.12)*exp(-alt/6.0)*sr*0.85;',
+      '  col+=vec3(1.00,0.78,0.48)*exp(-alt/1.8)*sr*0.75;',
+      '  return col*(0.22+0.78*(1.0-smoothstep(0.45,0.98,xs)));',
+      '}',
+
+      // 极光：夜面地平线上方的薄帘幕，程序化噪声替代 raymarch
+      'vec3 aurora(vec2 uv, float xs, float t){',
+      '  float night=smoothstep(0.52,0.86,xs);',
+      '  if(night<=0.0) return vec3(0.0);',
+      '  float h=uv.y+0.12;',
+      '  if(h<0.0||h>0.46) return vec3(0.0);',
+      '  float n=fbm(vec2(uv.x*7.0+t*0.020,t*0.016)+0.7*vec2(fbm(vec2(uv.x*3.0,t*0.012)),fbm(vec2(uv.x*3.0+5.0,t*0.012))));',
+      '  float base=0.045+0.075*n;',
+      '  float curtain=exp(-pow((h-base)/0.045,2.0));',
+      '  float rays=0.30+0.70*fbm(vec2(uv.x*26.0,t*0.06));',
+      // 低频门控：极光只在部分经度出现，不是横贯一整条
+      '  float gate=smoothstep(0.34,0.55,fbm(vec2(uv.x*2.3+t*0.008,3.7)));',
+      '  float prof=smoothstep(0.0,0.04,h)*exp(-h*3.4)*gate;',
+      '  vec3 col=mix(vec3(0.12,1.00,0.52),vec3(0.46,0.20,0.42),smoothstep(0.10,0.34,h));',
+      '  return col*curtain*rays*prof*night*0.85;',
+      '}',
+
+      'void main(){',
+      '  vec2 uv=(2.0*gl_FragCoord.xy-uRes.xy)/uRes.y;',
+      '  float xs=gl_FragCoord.x/uRes.x;',
+      '  uv+=uMouse*0.012;',
+      // 轻微滚转
+      '  float cr=0.996, sr=-0.060;',
+      '  uv=mat2(cr,sr,-sr,cr)*uv;',
+      '  vec3 ro=vec3(0.0,1.018,0.0);',
+      '  vec3 rd=normalize(vec3(uv*0.92,3.6));',
+      '  float cp=0.955, sp=-0.295;',
+      '  rd=vec3(rd.x,rd.y*cp+rd.z*sp,-rd.y*sp+rd.z*cp);',
+      '  float b=dot(ro,rd);',
+      '  vec3 close=ro-rd*b;',
+      // 保留地平线内外的有符号高度；跨界时不再靠 hitSphere 的有/无硬切。
+      '  float signedAlt=(length(close)-1.0)*1000.0;',
+      '  float alt=max(signedAlt,0.0);',
+      '  vec3 col=vec3(0.003,0.006,0.018);',
+      '  col+=atmosphere(alt,xs,uTime);',
+      '  col+=starField(uv,rd,alt);',
+      '  col+=meteor(uv,uTime);',
+      // 地平线抗锯齿：球面外一两像素也采样地表色，用符号高度 + fwidth
+      // 让覆盖率平滑过渡，避免 hitSphere 有/无造成的台阶状齿纹。
+      '  float aa=max(length(vec2(dFdx(signedAlt),dFdy(signedAlt))),0.0001);',
+      '  float t=hitSphere(ro,rd,1.0);',
+      '  if(t>0.0 || signedAlt<aa*2.0){',
+      '    vec3 p=t>0.0 ? ro+rd*t : close;',
+      '    vec3 surf=surface(p,rd,xs,uTime);',
+      // 球外 signedAlt>0，球内<0，所以地表覆盖率随高度从正到负递增。
+      '    float cover=1.0-smoothstep(-aa,aa,signedAlt);',
+      '    col=mix(col,surf,cover);',
+      '  }',
+      '  col+=aurora(uv,xs,uTime);',
+      // 左下方日出
+      '  vec2 sd=uv-vec2(-1.72,0.02);',
+      '  float glow=exp(-length(sd*vec2(0.55,2.0))*2.8)*0.75+exp(-length(sd*vec2(1.0,3.0))*8.0)*0.85;',
+      '  col+=vec3(1.00,0.50,0.20)*glow*(0.55+0.45*sin(uTime*0.22))*0.9;',
+      '  col*=0.58+0.42*pow(16.0*(gl_FragCoord.x/uRes.x)*(gl_FragCoord.y/uRes.y)*(1.0-gl_FragCoord.x/uRes.x)*(1.0-gl_FragCoord.y/uRes.y),0.16);',
+      '  col+=(hash21(gl_FragCoord.xy+fract(uTime)*97.0)-0.5)*0.010;',
+      '  fragColor=vec4(clamp(col,0.0,1.0),1.0);',
+      '}'
+    ].join('\n')
+
+    var canvas = document.getElementById('gl')
+    var status = document.getElementById('status')
+    var gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    })
+
+    function fail (msg) {
+      status.textContent = msg
+      status.className = 'error'
+      document.body.dataset.ready = 'error'
+    }
+    if (!gl) { fail('此设备不支持 WebGL2'); return }
+
+    function shader (type, src) {
+      var s = gl.createShader(type)
+      gl.shaderSource(s, src)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(s) || '着色器编译失败')
+      }
+      return s
+    }
+
+    var program
+    try {
+      program = gl.createProgram()
+      gl.attachShader(program, shader(gl.VERTEX_SHADER, VERT))
+      gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAG))
+      gl.linkProgram(program)
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program) || '着色器链接失败')
+      }
+    } catch (e) { fail(e.message); return }
+
+    gl.useProgram(program)
+    var vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    var U = {
+      res: gl.getUniformLocation(program, 'uRes'),
+      time: gl.getUniformLocation(program, 'uTime'),
+      mouse: gl.getUniformLocation(program, 'uMouse')
+    }
+
+    var W = 0, H = 0
+    function resize () {
+      var scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.85
+      var w = Math.max(1, Math.round(window.innerWidth * scale))
+      var h = Math.max(1, Math.round(window.innerHeight * scale))
+      if (w > 1400) { h = Math.round(h * 1400 / w); w = 1400 }
+      if (w === W && h === H) return
+      W = canvas.width = w
+      H = canvas.height = h
+      gl.viewport(0, 0, W, H)
+    }
+    window.addEventListener('resize', resize)
+    resize()
+
+    var paused = false
+    var start = performance.now()
+    var last = 0
+    var mouseX = 0, mouseY = 0, targetX = 0, targetY = 0
+
+    function onMove (x, y) {
+      targetX = (x / window.innerWidth - 0.5) * 2
+      targetY = (0.5 - y / window.innerHeight) * 2
+    }
+    window.addEventListener('wallpapermousemove', function (e) {
+      if (e && e.detail) onMove(e.detail.x, e.detail.y)
+    })
+    window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY) })
+    window.addEventListener('wallpaperpause', function () { paused = true })
+    window.addEventListener('wallpaperresume', function () { paused = false })
+    document.addEventListener('visibilitychange', function () { last = 0 })
+
+    function frame (now) {
+      requestAnimationFrame(frame)
+      if (paused || document.hidden) { last = 0; return }
+      if (now - last < 1000 / 30) return
+      last = now
+
+      mouseX += (targetX - mouseX) * 0.05
+      mouseY += (targetY - mouseY) * 0.05
+      gl.uniform3f(U.res, W, H, 1)
+      gl.uniform1f(U.time, (now - start) / 1000)
+      gl.uniform2f(U.mouse, mouseX, mouseY)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+    }
+    document.body.dataset.ready = '1'
+    requestAnimationFrame(frame)
+  })()
+  </script>
+</body>
+</html>

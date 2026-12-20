@@ -1,0 +1,49 @@
+# Microsoft Store 构建配置
+# 继承日常 NSIS 配置，只覆盖出包目标、商店身份与更新策略。
+#
+# 注意：项目锁定的 electron-builder 26.18.0 稳定版尚无 `msix` target
+#（官方 MSIX 文档对应 27.x alpha）。为了不把生产构建切到 alpha，这里用
+# 稳定的 `appx` target 出 Store 包；Partner Center 同样接受 .appx。
+#
+# 构建前必改：把下面三处 REPLACE_* 换成 Partner Center → Product identity 的真实值。
+#   identityName         -> Identity name
+#   publisher            -> Publisher（形如 CN=xxxx，必须与 Partner Center 一致）
+#   publisherDisplayName -> Publisher display name
+# 未替换时配置仍可通过校验，但打出的包无法在 Partner Center 提交。
+extends: electron-builder.yml
+
+# 单独输出，避免覆盖 NSIS 的 dist_electron/
+directories:
+  output: dist_electron_store
+
+win:
+  target:
+    - target: appx
+      arch:
+        - x64
+
+# 写进包内 package.json；主进程 autoUpdate.js 读到 buildTarget=store 后完全关闭
+# electron-updater，更新交由 Microsoft Store 负责。
+extraMetadata:
+  buildTarget: store
+
+appx:
+  applicationId: Wallwhisper
+  identityName: REPLACE_WITH_PARTNER_CENTER_IDENTITY_NAME
+  publisher: CN=REPLACE_WITH_PARTNER_CENTER_PUBLISHER
+  publisherDisplayName: REPLACE_WITH_PUBLISHER_DISPLAY_NAME
+  displayName: Wallwhisper
+  languages:
+    - zh-CN
+    - en-US
+  capabilities:
+    - runFullTrust
+    - internetClient
+    - privateNetworkClientServer
+  backgroundColor: "#1B0F2B"
+  showNameOnTiles: true
+  setBuildNumber: false
+  minVersion: "10.0.17763.0"
+  maxVersionTested: "10.0.22621.0"
+  # 应用当前没有开机自启功能，不额外声明 startupTask。
+  addAutoLaunchExtension: false

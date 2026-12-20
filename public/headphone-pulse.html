@@ -1,0 +1,410 @@
+<!doctype html>
+<!--
+  耳机律动 · Headphone Pulse · 壁纸版
+  一副悬浮头戴耳机：耳罩随低频呼吸发光、环形音浪随节拍向外扩散、
+  头梁随整体音量轻微弯曲，背景频谱条与星尘同步起伏。
+  零外链、纯 Canvas2D、可离线常驻。
+  契约：?demo=1 演示模式；?thumb=1 静态缩略帧；
+        wallpapermusic {level,bass,beat,playing}；wallpaperpause/resume；dpr<=1.5。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>耳机律动 · 壁语</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #05060d; }
+  #stage { display: block; width: 100vw; height: 100vh; }
+  #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+         color: #c8d2e6; font: 14px/1.6 system-ui, sans-serif; padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="深色背景中一副发光耳机，随音乐扩散彩色音浪"></canvas>
+<p id="err" role="status"></p>
+<script>
+(function () {
+  'use strict'
+
+  var canvas = document.getElementById('stage')
+  var ctx = canvas.getContext('2d', { alpha: false })
+  if (!ctx) { showErr('当前浏览器不支持 Canvas 2D。'); return }
+
+  var qs = location.search
+  var isDemo = /[?&]demo=1/.test(qs)
+  var isThumb = /[?&]thumb=1/.test(qs)
+
+  var W = 0, H = 0, DPR = 1
+  var music = { level: 0, bass: 0, beat: 0, playing: false }
+  var target = { level: 0, bass: 0, beat: 0 }
+  var smooth = { level: 0, bass: 0, beat: 0 }
+  var ripples = []
+  var dust = []
+  var bars = []
+  var lastBeatAt = -1e9
+  var t0 = performance.now()
+  var lastFrame = 0
+  var raf = null
+  var activeUntil = 0
+  var paused = false
+
+  // 冷暖双色渐变主题（青蓝 -> 品紫），随低频在两者间流动
+  var HUE_A = 190, HUE_B = 292
+
+  function showErr(msg) {
+    var e = document.getElementById('err')
+    e.textContent = msg
+    e.style.display = 'flex'
+  }
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v) }
+  function lerp(a, b, k) { return a + (b - a) * k }
+  function rand(a, b) { return a + Math.random() * (b - a) }
+
+  function resize() {
+    DPR = Math.min(1.5, window.devicePixelRatio || 1)
+    W = Math.max(1, Math.round(canvas.clientWidth * DPR))
+    H = Math.max(1, Math.round(canvas.clientHeight * DPR))
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H }
+    seedDust()
+    seedBars()
+  }
+
+  function seedDust() {
+    var n = Math.round(clamp(W * H / (26000 * DPR), 60, 240))
+    dust = []
+    for (var i = 0; i < n; i++) {
+      dust.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: rand(0.5, 2.1) * DPR,
+        sp: rand(0.05, 0.35) * DPR,
+        ph: Math.random() * 6.283,
+        hue: rand(HUE_A, HUE_B)
+      })
+    }
+  }
+
+  function seedBars() {
+    var n = 48
+    bars = []
+    for (var i = 0; i < n; i++) {
+      bars.push({ v: Math.random() * 0.2, ph: Math.random() * 6.283 })
+    }
+  }
+
+  // ---------- music ----------
+  function applyMusic(d) {
+    target.level = clamp(Number(d.level) || 0, 0, 1)
+    target.bass = clamp(Number(d.bass) || 0, 0, 1)
+    target.beat = clamp(Number(d.beat) || 0, 0, 1)
+    music.playing = !!d.playing
+    activeUntil = performance.now() + 2600
+    wake()
+  }
+
+  function demoMusic(now) {
+    // 伪造一段有节拍的律动，方便 ?demo 与缩略帧都有好看的状态
+    var s = (now - t0) / 1000
+    var beatPhase = (s * 2.0) % 1
+    var beat = (beatPhase < 0.12) ? (1 - beatPhase / 0.12) : 0
+    target.level = 0.52 + 0.16 * Math.sin(s * 0.9) + 0.10 * Math.sin(s * 2.3)
+    target.bass = 0.45 + 0.30 * Math.abs(Math.sin(s * 1.0)) + beat * 0.2
+    target.beat = beat * (0.7 + 0.3 * Math.abs(Math.sin(s * 0.5)))
+    music.playing = true
+    activeUntil = now + 1e9
+  }
+
+  // ---------- ripples ----------
+  function spawnRipple(now, strength) {
+    var base = Math.min(W, H) * 0.16
+    ripples.push({
+      r: base,
+      max: base * (3.2 + strength * 1.4),
+      sp: (1.4 + strength * 2.4) * DPR,
+      w: (1.6 + strength * 3.2) * DPR,
+      hue: lerp(HUE_A, HUE_B, Math.random()),
+      alpha: 0.5 + strength * 0.4,
+      born: now
+    })
+    if (ripples.length > 24) ripples.shift()
+  }
+
+  // ---------- drawing ----------
+  function drawBackground(now, energy) {
+    // 深色径向底 + 随能量呼吸的辉光
+    var cx = W * 0.5, cy = H * 0.5
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.72)
+    var glow = 0.05 + energy * 0.13
+    g.addColorStop(0, 'hsl(' + lerp(HUE_A, HUE_B, 0.35 + 0.15 * Math.sin(now / 3000)) + ',70%,' + (7 + glow * 30).toFixed(1) + '%)')
+    g.addColorStop(0.55, '#070912')
+    g.addColorStop(1, '#03040a')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, W, H)
+
+    // 星尘
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    for (var i = 0; i < dust.length; i++) {
+      var p = dust[i]
+      p.y -= p.sp * (0.4 + energy * 1.6)
+      if (p.y < -4) { p.y = H + 4; p.x = Math.random() * W }
+      var tw = 0.35 + 0.65 * Math.abs(Math.sin(now / 700 + p.ph))
+      var a = tw * (0.18 + energy * 0.5)
+      ctx.fillStyle = 'hsla(' + p.hue + ',90%,72%,' + a.toFixed(3) + ')'
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, p.r * (1 + energy * 0.6), 0, 6.283)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  function drawSpectrum(now, energy) {
+    // 底部频谱条：镜像柱状，随 level 起伏
+    var n = bars.length
+    var cx = W * 0.5
+    var baseY = H * 0.86
+    var bw = (W * 0.62) / n
+    var totalW = bw * n
+    var x0 = cx - totalW * 0.5
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    for (var i = 0; i < n; i++) {
+      var b = bars[i]
+      var targetV = energy * (0.35 + 0.65 * Math.abs(Math.sin(now / 420 + b.ph)))
+      b.v = lerp(b.v, targetV, 0.22)
+      var bh = 6 * DPR + b.v * H * 0.12
+      var x = x0 + i * bw
+      var hue = lerp(HUE_A, HUE_B, i / (n - 1))
+      var grad = ctx.createLinearGradient(0, baseY - bh, 0, baseY + bh)
+      grad.addColorStop(0, 'hsla(' + hue + ',90%,66%,0)')
+      grad.addColorStop(0.5, 'hsla(' + hue + ',92%,68%,' + (0.25 + b.v * 0.5).toFixed(3) + ')')
+      grad.addColorStop(1, 'hsla(' + hue + ',90%,66%,0)')
+      ctx.fillStyle = grad
+      ctx.fillRect(x + bw * 0.18, baseY - bh, bw * 0.64, bh * 2)
+    }
+    ctx.restore()
+  }
+
+  function drawRipples(now) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    for (var i = ripples.length - 1; i >= 0; i--) {
+      var rp = ripples[i]
+      rp.r += rp.sp
+      var life = 1 - rp.r / rp.max
+      if (life <= 0) { ripples.splice(i, 1); continue }
+      var a = rp.alpha * life * life
+      ctx.strokeStyle = 'hsla(' + rp.hue + ',92%,66%,' + a.toFixed(3) + ')'
+      ctx.lineWidth = rp.w * life + 0.4
+      ctx.beginPath()
+      ctx.arc(W * 0.5, H * 0.5, rp.r, 0, 6.283)
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  function drawHeadphones(now, energy, bass, level) {
+    var cx = W * 0.5
+    var cy = H * 0.48
+    var base = Math.min(W, H)
+    // 耳机整体尺度：懒人友好，竖屏/横屏都能装下
+    var S = base * 0.30
+    var breath = 1 + bass * 0.06
+    S *= breath
+
+    ctx.save()
+    ctx.translate(cx, cy)
+
+    // 悬浮轻微上下浮动
+    var floatY = Math.sin(now / 900) * base * 0.006 * (0.4 + energy)
+    ctx.translate(0, floatY)
+
+    // 外壳辉光（随低频）
+    var haloR = S * (1.18 + bass * 0.16)
+    var halo = ctx.createRadialGradient(0, 0, S * 0.4, 0, 0, haloR)
+    var hHue = lerp(HUE_A, HUE_B, 0.5 + 0.5 * Math.sin(now / 2200))
+    halo.addColorStop(0, 'hsla(' + hHue + ',95%,62%,' + (0.10 + bass * 0.22).toFixed(3) + ')')
+    halo.addColorStop(1, 'hsla(' + hHue + ',95%,62%,0)')
+    ctx.fillStyle = halo
+    ctx.beginPath()
+    ctx.arc(0, 0, haloR, 0, 6.283)
+    ctx.fill()
+
+    // ---- 头梁（headband）----
+    var bandTop = -S * 0.92
+    var bandBend = level * S * 0.10
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    // 外描边（暗）
+    ctx.strokeStyle = 'rgba(10,14,26,0.95)'
+    ctx.lineWidth = S * 0.20
+    ctx.beginPath()
+    ctx.moveTo(-S * 0.82, S * 0.10)
+    ctx.quadraticCurveTo(0, bandTop - bandBend, S * 0.82, S * 0.10)
+    ctx.stroke()
+    // 主体（金属渐变）
+    var bandGrad = ctx.createLinearGradient(-S, bandTop, S, 0)
+    bandGrad.addColorStop(0, '#26304a')
+    bandGrad.addColorStop(0.5, '#5b6a8c')
+    bandGrad.addColorStop(1, '#20283e')
+    ctx.strokeStyle = bandGrad
+    ctx.lineWidth = S * 0.135
+    ctx.beginPath()
+    ctx.moveTo(-S * 0.82, S * 0.10)
+    ctx.quadraticCurveTo(0, bandTop - bandBend, S * 0.82, S * 0.10)
+    ctx.stroke()
+    // 头梁高光
+    ctx.strokeStyle = 'hsla(' + hHue + ',90%,78%,' + (0.25 + level * 0.4).toFixed(3) + ')'
+    ctx.lineWidth = Math.max(1, S * 0.016)
+    ctx.beginPath()
+    ctx.moveTo(-S * 0.78, S * 0.06)
+    ctx.quadraticCurveTo(0, bandTop - bandBend + S * 0.03, S * 0.78, S * 0.06)
+    ctx.stroke()
+
+    // ---- 左右耳罩 ----
+    drawEarCup(-S * 0.82, S * 0.42, S, bass, energy, hHue, now, -1)
+    drawEarCup(S * 0.82, S * 0.42, S, bass, energy, hHue, now, 1)
+
+    ctx.restore()
+  }
+
+  function drawEarCup(x, y, S, bass, energy, hue, now, side) {
+    ctx.save()
+    ctx.translate(x, y)
+
+    // 连接臂
+    ctx.strokeStyle = '#3a4663'
+    ctx.lineWidth = S * 0.09
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(0, -S * 0.34)
+    ctx.lineTo(0, -S * 0.08)
+    ctx.stroke()
+
+    // 耳罩外壳（椭圆），随 bass 轻微膨大
+    var ew = S * 0.34 * (1 + bass * 0.07)
+    var eh = S * 0.46 * (1 + bass * 0.07)
+    var shell = ctx.createLinearGradient(-ew, -eh, ew, eh)
+    shell.addColorStop(0, '#313d59')
+    shell.addColorStop(0.5, '#1b2337')
+    shell.addColorStop(1, '#0c1120')
+    ctx.fillStyle = shell
+    ctx.strokeStyle = 'rgba(8,12,22,0.9)'
+    ctx.lineWidth = S * 0.02
+    ctx.beginPath()
+    ctx.ellipse(0, 0, ew, eh, 0, 0, 6.283)
+    ctx.fill()
+    ctx.stroke()
+
+    // 发光环（随低频强度与颜色流动）
+    var ringA = 0.35 + bass * 0.6
+    ctx.strokeStyle = 'hsla(' + hue + ',95%,66%,' + ringA.toFixed(3) + ')'
+    ctx.lineWidth = S * (0.022 + bass * 0.03)
+    ctx.shadowColor = 'hsla(' + hue + ',95%,60%,' + (0.5 + bass * 0.5).toFixed(3) + ')'
+    ctx.shadowBlur = S * (0.10 + bass * 0.28)
+    ctx.beginPath()
+    ctx.ellipse(0, 0, ew * 0.86, eh * 0.86, 0, 0, 6.283)
+    ctx.stroke()
+    ctx.shadowBlur = 0
+
+    // 内侧发声单元（同心圆 + 随节拍的实心核）
+    var coreR = S * 0.11 * (1 + bass * 0.22)
+    var cg = ctx.createRadialGradient(0, 0, 0, 0, 0, coreR)
+    cg.addColorStop(0, 'hsla(' + hue + ',98%,' + (60 + bass * 20).toFixed(0) + '%,' + (0.55 + bass * 0.45).toFixed(3) + ')')
+    cg.addColorStop(0.6, 'hsla(' + hue + ',95%,52%,0.25)')
+    cg.addColorStop(1, 'hsla(' + hue + ',95%,52%,0)')
+    ctx.fillStyle = cg
+    ctx.beginPath()
+    ctx.arc(0, 0, coreR, 0, 6.283)
+    ctx.fill()
+
+    ctx.strokeStyle = 'hsla(' + (hue + 30) + ',80%,70%,' + (0.25 + energy * 0.4).toFixed(3) + ')'
+    ctx.lineWidth = Math.max(1, S * 0.012)
+    for (var k = 1; k <= 2; k++) {
+      ctx.beginPath()
+      ctx.ellipse(0, 0, ew * (0.30 + k * 0.18), eh * (0.30 + k * 0.18), 0, 0, 6.283)
+      ctx.stroke()
+    }
+
+    ctx.restore()
+  }
+
+  // ---------- loop ----------
+  function draw(now) {
+    raf = null
+    if (paused) return
+
+    if (isDemo) demoMusic(now)
+
+    // 平滑逼近目标值
+    smooth.level = lerp(smooth.level, target.level, 0.12)
+    smooth.bass = lerp(smooth.bass, target.bass, 0.16)
+    smooth.beat = lerp(smooth.beat, target.beat, 0.30)
+
+    var energy = clamp(smooth.level * 0.55 + smooth.bass * 0.45, 0, 1)
+
+    // 节拍触发涟漪
+    if (target.beat > 0.35 && now - lastBeatAt > 300) {
+      lastBeatAt = now
+      spawnRipple(now, clamp(target.beat, 0, 1))
+      spawnRipple(now + 1, clamp(target.bass, 0, 1) * 0.6)
+    }
+    // 静默时也偶尔有微弱涟漪，避免画面死寂
+    if (!music.playing && !isDemo && now - lastBeatAt > 2200 && Math.random() < 0.01) {
+      lastBeatAt = now
+      spawnRipple(now, 0.18)
+    }
+
+    drawBackground(now, energy)
+    drawRipples(now)
+    drawSpectrum(now, energy)
+    drawHeadphones(now, energy, smooth.bass, smooth.level)
+
+    // 静止判定：无音乐、无 demo、能量衰减且无涟漪时停绘省电
+    var idle = !music.playing && !isDemo && now > activeUntil &&
+               smooth.level < 0.01 && smooth.bass < 0.01 && ripples.length === 0
+    if (!idle) { raf = requestAnimationFrame(draw) }
+  }
+
+  function wake() {
+    if (paused) return
+    if (raf == null) { lastFrame = performance.now(); raf = requestAnimationFrame(draw) }
+  }
+  function start() { paused = false; wake() }
+  function stop() { paused = true; if (raf != null) { cancelAnimationFrame(raf); raf = null } }
+
+  // ---------- events ----------
+  window.addEventListener('wallpapermusic', function (e) { applyMusic((e && e.detail) || {}) })
+  window.addEventListener('wallpaperpause', stop)
+  window.addEventListener('wallpaperresume', start)
+  window.addEventListener('wallpapermousemove', function () { wake() })
+  window.addEventListener('resize', function () { resize(); wake() })
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stop(); else start()
+  })
+
+  resize()
+
+  // 缩略帧：定格在一个律动峰值，便于生成 320x180 预览图
+  if (isThumb) {
+    demoMusic(t0 + 2600)
+    target.beat = 0.9
+    for (var i = 0; i < 5; i++) {
+      spawnRipple(t0 + i * 90, 0.7 - i * 0.1)
+      ripples[ripples.length - 1].r += i * Math.min(W, H) * 0.07
+    }
+    smooth.level = target.level
+    smooth.bass = target.bass
+    smooth.beat = target.beat
+    draw(t0 + 2600)
+  } else {
+    // 首帧先画静态底，随后进入循环（demo 会自动律动）
+    draw(performance.now())
+    wake()
+  }
+})()
+</script>
+</body>
+</html>

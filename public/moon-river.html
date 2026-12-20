@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Moon River · 月河</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #360033;
+  }
+  canvas#scene {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #360033;
+    background: linear-gradient(to bottom, #0b8793 0%, #17556e 42%, #360033 100%);
+  }
+  /* 无 canvas 时的静态兜底，保持同一套夜色与月光 */
+  #fallback {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(38% 30% at 50% 30%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.12) 48%, rgba(255,255,255,0) 72%),
+      linear-gradient(to bottom, #0b8793 0%, #17556e 42%, #360033 100%);
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene">Canvas not supported.</canvas>
+  <div id="fallback"></div>
+
+  <!--
+    Moon River · 月河
+    视觉参照：CodePen toshiya-marukubo/pen/PoZazJL「#97 in 2020 / JavaScript Canvas」
+    原作 moonRiver.js：夜空渐变 + 发光月亮 + 拉长的水面光带 + 漂浮微光。
+    壁纸化改造：单文件零外链、单条 rAF 30fps + dpr<=1.5、dt 驱动动画、
+    暂停 / 隐藏停绘、resize 重建、鼠标轻微视差（含 helper 转发的 wallpapermousemove）。
+  -->
+  <script>
+  (function () {
+    'use strict'
+
+    var canvas = document.getElementById('scene')
+    var fallback = document.getElementById('fallback')
+    var ctx = null
+    try { ctx = canvas.getContext('2d', { alpha: true }) } catch (e) { ctx = null }
+    if (!ctx) {
+      fallback.style.display = 'block'
+      canvas.style.display = 'none'
+      return
+    }
+
+    var W = 0, H = 0, dpr = 1
+    var moonR = 150
+    var scale = 1
+    var shapes = []
+    var particles = []
+    var paused = false
+    var hidden = false
+    var pointer = { x: 0, y: 0, tx: 0, ty: 0 }
+    var last = performance.now()
+    var lastRender = 0
+    var FPS = 30
+
+    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+
+    // ---------- 水面光带：原作把小圆点横向拉伸成椭圆，沿月光路径排成扇形 ----------
+    function Shape(x, y, i, count) {
+      this.x = x
+      this.y = y
+      this.i = i
+      this.r = 2 * scale
+      this.a = rand(0, 360)
+      this.rad = this.a * Math.PI / 180
+      this.ga = Math.random() * Math.random() * Math.random()
+      this.inA = Math.random()
+      this.scaleX = (100 - i / 2) * Math.min(1, W / 1280 + 0.25)
+      this.dist = (count - i) * Math.min(1, W / 1280 + 0.25)
+    }
+    Shape.prototype.draw = function (cx) {
+      var px = Math.sin(this.rad) * this.dist + this.x + cx
+      var ctx2 = ctx
+      ctx2.save()
+      ctx2.fillStyle = '#fff'
+      ctx2.globalCompositeOperation = 'lighter'
+      ctx2.globalAlpha = this.ga
+      // 以椭圆自身为中心横向拉伸，保持落点不因缩放漂移
+      ctx2.translate(px, this.y)
+      ctx2.scale(this.scaleX, 1)
+      ctx2.translate(-px, -this.y)
+      ctx2.beginPath()
+      ctx2.arc(px, this.y, this.r, 0, Math.PI * 2, false)
+      ctx2.fill()
+      ctx2.restore()
+    }
+    Shape.prototype.update = function (step) {
+      this.a += this.inA * step
+      this.rad = this.a * Math.PI / 180
+    }
+
+    function buildShapes() {
+      shapes = []
+      var count = clamp(Math.round(H / 4), 24, 240)
+      for (var i = 0; i < count; i++) {
+        // 与原始作品一致：每个光带只上移 1px，整组占画面底部四分之一
+        shapes.push(new Shape(W / 2, H - i, i, count))
+      }
+    }
+
+    // ---------- 漂浮微光：原作从画面底部四分之一处上升并循环 ----------
+    function Particle(x, y) {
+      this.init(x, y)
+    }
+    Particle.prototype.init = function (x, y) {
+      this.x = x
+      this.y = y
+      this.r = (5 + Math.random() * 5) * scale
+      this.ga = Math.random() * Math.random() * Math.random() * Math.random()
+      this.vy = -Math.random() * Math.random() * 0.9 * scale
+      this.life = rand(10, 50)
+    }
+    Particle.prototype.draw = function () {
+      ctx.save()
+      ctx.fillStyle = '#fff'
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.globalAlpha = this.ga
+      ctx.beginPath()
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2, false)
+      ctx.fill()
+      ctx.restore()
+    }
+    Particle.prototype.update = function (step) {
+      this.y += this.vy * step
+      this.life -= 0.1 * step
+      if (this.life < 0) this.init(rand(0, W), rand(H - H / 4, H))
+    }
+
+    function buildParticles() {
+      particles = []
+      var count = clamp(Math.round(W * H / 3000), 80, 500)
+      for (var i = 0; i < count; i++) {
+        particles.push(new Particle(rand(0, W), rand(H - H / 4, H)))
+      }
+    }
+
+    function drawMoon() {
+      var mx = W / 2 + pointer.x * W * 0.012
+      var my = H / 3 + pointer.y * H * 0.008
+      ctx.save()
+      ctx.beginPath()
+      ctx.fillStyle = '#fff'
+      ctx.shadowColor = '#fff'
+      ctx.shadowBlur = 100 * scale
+      ctx.arc(mx, my, moonR, 0, Math.PI * 2, false)
+      ctx.fill()
+      ctx.restore()
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H)
+      drawMoon()
+      var cx = pointer.x * W * 0.02
+      for (var i = 0; i < shapes.length; i++) shapes[i].draw(cx)
+      for (var j = 0; j < particles.length; j++) particles[j].draw()
+    }
+
+    // ---------- 尺寸 / 主循环 ----------
+    function resize() {
+      W = Math.max(1, window.innerWidth)
+      H = Math.max(1, window.innerHeight)
+      dpr = clamp(window.devicePixelRatio || 1, 1, 1.5)
+      canvas.width = Math.round(W * dpr)
+      canvas.height = Math.round(H * dpr)
+      canvas.style.width = W + 'px'
+      canvas.style.height = H + 'px'
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      scale = clamp(Math.min(W, H) / 900, 0.3, 1.2)
+      moonR = clamp(Math.min(W, H) * 0.16, 24, 150)
+      buildShapes()
+      buildParticles()
+      last = performance.now()
+      render()
+    }
+
+    function frame(now) {
+      requestAnimationFrame(frame)
+      var dt = (now - last) / 1000
+      last = now
+      if (dt > 0.1) dt = 0.1
+      if (paused || hidden) return
+      pointer.x += (pointer.tx - pointer.x) * 0.04
+      pointer.y += (pointer.ty - pointer.y) * 0.04
+      if (now - lastRender < 1000 / FPS) return
+      lastRender = now
+      var step = dt * 30
+      for (var i = 0; i < shapes.length; i++) shapes[i].update(step)
+      for (var j = 0; j < particles.length; j++) particles[j].update(step)
+      render()
+    }
+
+    // ---------- 壁纸层事件契约 ----------
+    function onMove(e) {
+      var d = (e && e.detail) || {}
+      if (d.x == null || d.y == null) return
+      pointer.tx = (d.x / Math.max(1, window.innerWidth)) * 2 - 1
+      pointer.ty = (d.y / Math.max(1, window.innerHeight)) * 2 - 1
+    }
+    window.addEventListener('wallpapermousemove', onMove)
+    window.addEventListener('wallpaperpause', function () { paused = true })
+    window.addEventListener('wallpaperresume', function () { paused = false; last = performance.now() })
+    window.addEventListener('wallpaperweather', function () { /* 月色不受天气影响，保留事件避免宿主报错 */ })
+    window.addEventListener('mousemove', function (e) {
+      pointer.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1
+      pointer.ty = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1
+    })
+    document.addEventListener('visibilitychange', function () {
+      hidden = document.hidden
+      if (!hidden) last = performance.now()
+    })
+    window.addEventListener('resize', resize)
+
+    resize()
+    requestAnimationFrame(frame)
+  })()
+  </script>
+</body>
+</html>

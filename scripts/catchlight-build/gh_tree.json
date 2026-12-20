@@ -1,0 +1,2617 @@
+{
+  "sha": "06effa16bf623e647b6f3cc298a46a6063f91cd1",
+  "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/06effa16bf623e647b6f3cc298a46a6063f91cd1",
+  "tree": [
+    {
+      "path": ".cargo",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a168f674c1e1f5379852aff64858847b45c4c6f3",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/a168f674c1e1f5379852aff64858847b45c4c6f3"
+    },
+    {
+      "path": ".cargo/config.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5949e16c4c42b7f9782c62409b50d3f91921cc15",
+      "size": 112,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5949e16c4c42b7f9782c62409b50d3f91921cc15"
+    },
+    {
+      "path": ".claude",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "6ecb85ab5cf0260dfc97a5486365b0b2432ab45a",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/6ecb85ab5cf0260dfc97a5486365b0b2432ab45a"
+    },
+    {
+      "path": ".claude/skills",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a31a41ac714e724074dd72ec266006d58ec693f2",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/a31a41ac714e724074dd72ec266006d58ec693f2"
+    },
+    {
+      "path": ".claude/skills/catchlight-model-from-illustration",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "104e98b6bcb286837630354b416e6edf68cbbc54",
+      "size": 47,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/104e98b6bcb286837630354b416e6edf68cbbc54"
+    },
+    {
+      "path": ".claude/skills/film-with-catchlight-model",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "9cf2ec577d4f40d1ad40905801f8322f46dad288",
+      "size": 39,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/9cf2ec577d4f40d1ad40905801f8322f46dad288"
+    },
+    {
+      "path": ".claude/skills/release",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "64e59b5183a6d6d16c79398c9aaada79857edd1f",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/64e59b5183a6d6d16c79398c9aaada79857edd1f"
+    },
+    {
+      "path": ".claude/skills/release/SKILL.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cc97cb4825c69c5aa9ef473dec209ee91de9c0ee",
+      "size": 5489,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/cc97cb4825c69c5aa9ef473dec209ee91de9c0ee"
+    },
+    {
+      "path": ".envrc",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "858aae81777bb489abab56650352c305a20d5c2c",
+      "size": 49,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/858aae81777bb489abab56650352c305a20d5c2c"
+    },
+    {
+      "path": ".gitattributes",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f1247504a7b506d94374948d541c99d2dbf5b806",
+      "size": 560,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f1247504a7b506d94374948d541c99d2dbf5b806"
+    },
+    {
+      "path": ".github",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "6b63cefcd61f54574de4fab7bbd92227d0ee7ea2",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/6b63cefcd61f54574de4fab7bbd92227d0ee7ea2"
+    },
+    {
+      "path": ".github/DISCUSSION_TEMPLATE",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f83c2a885e5fcbdc260e05a489395575a249a3b6",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/f83c2a885e5fcbdc260e05a489395575a249a3b6"
+    },
+    {
+      "path": ".github/DISCUSSION_TEMPLATE/show-and-tell.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "688e60c8061509fa886d01f2d7fb9a839611b03a",
+      "size": 1008,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/688e60c8061509fa886d01f2d7fb9a839611b03a"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0e6f4b32d9db1e2145b69653c0e7e77a54b90a8b",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/0e6f4b32d9db1e2145b69653c0e7e77a54b90a8b"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d3f837dc475dbccb2e7e5fe49e21d38a975dd3ec",
+      "size": 1157,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d3f837dc475dbccb2e7e5fe49e21d38a975dd3ec"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/character.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8770eb429424ae7849202be23fe50a424be04041",
+      "size": 1645,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/8770eb429424ae7849202be23fe50a424be04041"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "806f8458e5dfd378523d3af70c394764df245433",
+      "size": 611,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/806f8458e5dfd378523d3af70c394764df245433"
+    },
+    {
+      "path": ".github/scripts",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "8438bd72b8cf25bd7e38c12fd82d70a0c2ae18ed",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/8438bd72b8cf25bd7e38c12fd82d70a0c2ae18ed"
+    },
+    {
+      "path": ".github/scripts/attach-release-assets.sh",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "153e4476e34eddad30ab8e57c7c4b9c558d7b9a4",
+      "size": 1410,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/153e4476e34eddad30ab8e57c7c4b9c558d7b9a4"
+    },
+    {
+      "path": ".github/scripts/macos-dmg.sh",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "daf45e168d37fd43a7013d19b6e2a789d1f30138",
+      "size": 7015,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/daf45e168d37fd43a7013d19b6e2a789d1f30138"
+    },
+    {
+      "path": ".github/scripts/publish-crates.sh",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ea48a9bf01d94bbf8d021124490c092dde45bb34",
+      "size": 1973,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ea48a9bf01d94bbf8d021124490c092dde45bb34"
+    },
+    {
+      "path": ".github/workflows",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "fbe734275ae4eb6ccf1d386c58710e45d4e0f55d",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/fbe734275ae4eb6ccf1d386c58710e45d4e0f55d"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aecb97b0ae68b635572b6f0293ccdf30850e6cfc",
+      "size": 7397,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/aecb97b0ae68b635572b6f0293ccdf30850e6cfc"
+    },
+    {
+      "path": ".github/workflows/editor-app.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8e90dc143270e071ac3d949e21ea63a6a20a1f7f",
+      "size": 8465,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/8e90dc143270e071ac3d949e21ea63a6a20a1f7f"
+    },
+    {
+      "path": ".github/workflows/pages.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5b51b6c3b35c8b95c2a4e612fab27bd4a68cc75a",
+      "size": 1456,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5b51b6c3b35c8b95c2a4e612fab27bd4a68cc75a"
+    },
+    {
+      "path": ".github/workflows/python-wheels.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "deb17e7665a526c98c8ddeb5b87df508fc229b3a",
+      "size": 1958,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/deb17e7665a526c98c8ddeb5b87df508fc229b3a"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "138e803db5c5444eb24e4c349f39d375f64f8f61",
+      "size": 4908,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/138e803db5c5444eb24e4c349f39d375f64f8f61"
+    },
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "44576845416816a566ced74c14d0ab98bafc20d3",
+      "size": 575,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/44576845416816a566ced74c14d0ab98bafc20d3"
+    },
+    {
+      "path": "AGENTS.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bc5321f4029be638e1a552957ef921eeca2d18f7",
+      "size": 6634,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/bc5321f4029be638e1a552957ef921eeca2d18f7"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d4b47cfc6298b46310f92fa687472c51a7b479d5",
+      "size": 34306,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d4b47cfc6298b46310f92fa687472c51a7b479d5"
+    },
+    {
+      "path": "CLAUDE.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "43c994c2d3617f947bcb5adf1933e21dabe46bb5",
+      "size": 11,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/43c994c2d3617f947bcb5adf1933e21dabe46bb5"
+    },
+    {
+      "path": "CONTEXT.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "27bb44b569bb51a0106673f09cab66afc4a00f88",
+      "size": 34983,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/27bb44b569bb51a0106673f09cab66afc4a00f88"
+    },
+    {
+      "path": "Cargo.lock",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "412ef258dcd0c65be1dccc2aeff5c82f5f2ffbbe",
+      "size": 297462,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/412ef258dcd0c65be1dccc2aeff5c82f5f2ffbbe"
+    },
+    {
+      "path": "Cargo.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "91133064eac25f68f9f08a05c92c77b3ee5592b8",
+      "size": 8201,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/91133064eac25f68f9f08a05c92c77b3ee5592b8"
+    },
+    {
+      "path": "LICENSE-APACHE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f6f2583401f50c7322b89df410d5bd09828c3fbc",
+      "size": 10855,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f6f2583401f50c7322b89df410d5bd09828c3fbc"
+    },
+    {
+      "path": "LICENSE-MIT",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fb5d624581d943756c99a5fa6183238eb787822b",
+      "size": 1079,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/fb5d624581d943756c99a5fa6183238eb787822b"
+    },
+    {
+      "path": "README.ja.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a1731f36062434dee7d44ed3a2b7eb7396e7bd06",
+      "size": 9509,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a1731f36062434dee7d44ed3a2b7eb7396e7bd06"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b0c7b6966f220dc4f87fc5cbb83c79385f3e5a6d",
+      "size": 13649,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b0c7b6966f220dc4f87fc5cbb83c79385f3e5a6d"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1bd5c7949092147640cd508ce9958b224674ec36",
+      "size": 7900,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1bd5c7949092147640cd508ce9958b224674ec36"
+    },
+    {
+      "path": "THIRD-PARTY-NOTICES.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "08c76e0542deb35af84ea5cb68a652c6d01c86c2",
+      "size": 15385,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/08c76e0542deb35af84ea5cb68a652c6d01c86c2"
+    },
+    {
+      "path": "apps",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0d0e5fa44560be530157bf24451d5206ba6ab5a8",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/0d0e5fa44560be530157bf24451d5206ba6ab5a8"
+    },
+    {
+      "path": "apps/site",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f2a890b64d0b84013a9e93cbeecebe5e94b58e99",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/f2a890b64d0b84013a9e93cbeecebe5e94b58e99"
+    },
+    {
+      "path": "apps/site/e2e",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "503ba083638adde34c2a7ddb0f3f6c77d0a75cba",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/503ba083638adde34c2a7ddb0f3f6c77d0a75cba"
+    },
+    {
+      "path": "apps/site/e2e/authoring.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a67ccd14a571de12ccce2c240224d58159fae646",
+      "size": 27484,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a67ccd14a571de12ccce2c240224d58159fae646"
+    },
+    {
+      "path": "apps/site/e2e/draft-close.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b0c062d1110852c9967a5217639e4b3427b8471b",
+      "size": 8645,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b0c062d1110852c9967a5217639e4b3427b8471b"
+    },
+    {
+      "path": "apps/site/e2e/drive.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c8010fdcabe4390c77031555b89655d69f69bad3",
+      "size": 24310,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c8010fdcabe4390c77031555b89655d69f69bad3"
+    },
+    {
+      "path": "apps/site/e2e/frame.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6281ba752199b7abcb42be61225b21089f99a39f",
+      "size": 2043,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6281ba752199b7abcb42be61225b21089f99a39f"
+    },
+    {
+      "path": "apps/site/e2e/frame.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9a8a76cbaf3b9cdaf1e8d9f36b3e214c822c9dfa",
+      "size": 1857,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/9a8a76cbaf3b9cdaf1e8d9f36b3e214c822c9dfa"
+    },
+    {
+      "path": "apps/site/e2e/loading.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "46f373ec88874372b1a6385c972f462ca2a0cf06",
+      "size": 3094,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/46f373ec88874372b1a6385c972f462ca2a0cf06"
+    },
+    {
+      "path": "apps/site/e2e/local-example.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "38a3b276aafed64b2d0f5b18d1ba4ab2c7e3c938",
+      "size": 7864,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/38a3b276aafed64b2d0f5b18d1ba4ab2c7e3c938"
+    },
+    {
+      "path": "apps/site/e2e/migrated.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "77c906cf7a3a50e1cc463d9349b5f184f019a1c6",
+      "size": 3115,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/77c906cf7a3a50e1cc463d9349b5f184f019a1c6"
+    },
+    {
+      "path": "apps/site/e2e/model.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22ec294fe0ae7e5c5daa2f934ed3431a9a62d03b",
+      "size": 4730,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/22ec294fe0ae7e5c5daa2f934ed3431a9a62d03b"
+    },
+    {
+      "path": "apps/site/e2e/presentation.browser.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3826204ff56d5a81ba9b520ad891dd375f500468",
+      "size": 4532,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3826204ff56d5a81ba9b520ad891dd375f500468"
+    },
+    {
+      "path": "apps/site/e2e/presentation.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "99226d66b48f0cbcf9da5a79e725b98b76be8490",
+      "size": 4212,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/99226d66b48f0cbcf9da5a79e725b98b76be8490"
+    },
+    {
+      "path": "apps/site/e2e/project-exchange.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "825e45d8bdea6e280d4abad3ffb141fb0dbb860e",
+      "size": 5003,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/825e45d8bdea6e280d4abad3ffb141fb0dbb860e"
+    },
+    {
+      "path": "apps/site/e2e/project-store.browser.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0b0456b2835bda34452975c71b1b44f6ed464172",
+      "size": 3672,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/0b0456b2835bda34452975c71b1b44f6ed464172"
+    },
+    {
+      "path": "apps/site/e2e/run.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "62b3033a67f5b33f2a30726e2ef4f8abd2c40371",
+      "size": 9314,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/62b3033a67f5b33f2a30726e2ef4f8abd2c40371"
+    },
+    {
+      "path": "apps/site/e2e/snapshots.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f40315b419436f1b873e0689612239e79ce2897c",
+      "size": 1868,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f40315b419436f1b873e0689612239e79ce2897c"
+    },
+    {
+      "path": "apps/site/e2e/starter.browser.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "83b2b252a49cdd999c7304475a27e72838586996",
+      "size": 9427,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/83b2b252a49cdd999c7304475a27e72838586996"
+    },
+    {
+      "path": "apps/site/e2e/temporary.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5be2de1377fa9df0e0ef40350f4e577304148cd3",
+      "size": 1822,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5be2de1377fa9df0e0ef40350f4e577304148cd3"
+    },
+    {
+      "path": "apps/site/e2e/temporary.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4fd2abe4cc27b4e7af91ded031d220a8cb224409",
+      "size": 683,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/4fd2abe4cc27b4e7af91ded031d220a8cb224409"
+    },
+    {
+      "path": "apps/site/e2e/tsconfig.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0d037cfc4c9d95026fb2fdfd1a5742a4c6d1ae27",
+      "size": 325,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/0d037cfc4c9d95026fb2fdfd1a5742a4c6d1ae27"
+    },
+    {
+      "path": "apps/site/e2e/workspaces.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a947325415be1e902312bbee1c3c9f18e56e05b7",
+      "size": 21843,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a947325415be1e902312bbee1c3c9f18e56e05b7"
+    },
+    {
+      "path": "apps/site/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "97fde07aa8afd13220862d037dc0364dac5e2352",
+      "size": 2782,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/97fde07aa8afd13220862d037dc0364dac5e2352"
+    },
+    {
+      "path": "apps/site/local-example.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d5d68d4123451df82120d2684483bf67aa31a4b2",
+      "size": 3487,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d5d68d4123451df82120d2684483bf67aa31a4b2"
+    },
+    {
+      "path": "apps/site/package.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a8b45948bdcd4b997dce8ee2a73e3e1556ff16a1",
+      "size": 806,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a8b45948bdcd4b997dce8ee2a73e3e1556ff16a1"
+    },
+    {
+      "path": "apps/site/public",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "47324cc4c84c66ef5a2b451d1087eb9bf412c5db",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/47324cc4c84c66ef5a2b451d1087eb9bf412c5db"
+    },
+    {
+      "path": "apps/site/public/og.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "47b12661a5e5572cc8964d50226967359831b210",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/47b12661a5e5572cc8964d50226967359831b210"
+    },
+    {
+      "path": "apps/site/scripts",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "57d866163f9b93a98095bc0bf9f8b705cd298f4e",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/57d866163f9b93a98095bc0bf9f8b705cd298f4e"
+    },
+    {
+      "path": "apps/site/scripts/hero-model.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "40cc972a1adfaac868448eb2a8ce72ad76ac0615",
+      "size": 9545,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/40cc972a1adfaac868448eb2a8ce72ad76ac0615"
+    },
+    {
+      "path": "apps/site/scripts/making-of.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fdc73cc2027f2be0d01fa7d5cac1fff1813230f4",
+      "size": 13968,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/fdc73cc2027f2be0d01fa7d5cac1fff1813230f4"
+    },
+    {
+      "path": "apps/site/src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0f3473f4b3c3bd827068443ee07db39994cc957b",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/0f3473f4b3c3bd827068443ee07db39994cc957b"
+    },
+    {
+      "path": "apps/site/src/demo.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "98f33e5b604a863d91c517bbd6c3e970d9954af3",
+      "size": 2802,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/98f33e5b604a863d91c517bbd6c3e970d9954af3"
+    },
+    {
+      "path": "apps/site/src/examples.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b0e7df57605aebc939e269343f50c096ef4a3cd5",
+      "size": 1081,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b0e7df57605aebc939e269343f50c096ef4a3cd5"
+    },
+    {
+      "path": "apps/site/src/face-demo.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "55b937db0d931832a3614e8c1aae29774e943b5c",
+      "size": 13353,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/55b937db0d931832a3614e8c1aae29774e943b5c"
+    },
+    {
+      "path": "apps/site/src/face-stats.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7977b514dfbb0b6c0ae8984786c50952738cee51",
+      "size": 7706,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/7977b514dfbb0b6c0ae8984786c50952738cee51"
+    },
+    {
+      "path": "apps/site/src/hero-stage.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c1f56fb958777338f411f7188d207faad373df85",
+      "size": 13576,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c1f56fb958777338f411f7188d207faad373df85"
+    },
+    {
+      "path": "apps/site/src/home.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cdd2b97439731e48ba902e4a24ebd565be179a73",
+      "size": 20284,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/cdd2b97439731e48ba902e4a24ebd565be179a73"
+    },
+    {
+      "path": "apps/site/src/home.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "86e93d584947a5b6219eb30b6fc85977420d6e80",
+      "size": 14217,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/86e93d584947a5b6219eb30b6fc85977420d6e80"
+    },
+    {
+      "path": "apps/site/src/lipsync-demo.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b67d5f587bb1d44c061055cc96dc5dfa95b3bdd6",
+      "size": 7191,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b67d5f587bb1d44c061055cc96dc5dfa95b3bdd6"
+    },
+    {
+      "path": "apps/site/src/loading.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c9347494904e484041dcbed0bfd3e821c68f9c05",
+      "size": 3131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c9347494904e484041dcbed0bfd3e821c68f9c05"
+    },
+    {
+      "path": "apps/site/src/made",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ce14a96c2656fdde745350063a4fdd92b6b88356",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/ce14a96c2656fdde745350063a4fdd92b6b88356"
+    },
+    {
+      "path": "apps/site/src/made/closed-eyes.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e5c3ce0ca4170299494072e9adc8084cb3003563",
+      "size": 129,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e5c3ce0ca4170299494072e9adc8084cb3003563"
+    },
+    {
+      "path": "apps/site/src/made/figure.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "062e5106040bc8297da03ede11caf488f489719a",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/062e5106040bc8297da03ede11caf488f489719a"
+    },
+    {
+      "path": "apps/site/src/made/head.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cb805363ac02f279c7f8074f0be333fa7c95c69a",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/cb805363ac02f279c7f8074f0be333fa7c95c69a"
+    },
+    {
+      "path": "apps/site/src/made/made.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aeeeda1632b79db4786dbf8aa7f28a3813f9f075",
+      "size": 5315,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/aeeeda1632b79db4786dbf8aa7f28a3813f9f075"
+    },
+    {
+      "path": "apps/site/src/made/mesh.bin",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "59c068a3b1c58a5c1640707a58bdcb94edf1c950",
+      "size": 144564,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/59c068a3b1c58a5c1640707a58bdcb94edf1c950"
+    },
+    {
+      "path": "apps/site/src/made/mouths.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f833233c3a350bf90b3355b71f46ad32e66f94a7",
+      "size": 129,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f833233c3a350bf90b3355b71f46ad32e66f94a7"
+    },
+    {
+      "path": "apps/site/src/made/move.mp4",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "da8726d58cd6e53c120e1fed3f31d9469e3944a7",
+      "size": 132,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/da8726d58cd6e53c120e1fed3f31d9469e3944a7"
+    },
+    {
+      "path": "apps/site/src/made/move.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b13d0f14b19676ec2bacbdafa92063e8394e147d",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b13d0f14b19676ec2bacbdafa92063e8394e147d"
+    },
+    {
+      "path": "apps/site/src/made/talk.mp4",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "317331728cbb185bd8e67fcb935ed79b291c7701",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/317331728cbb185bd8e67fcb935ed79b291c7701"
+    },
+    {
+      "path": "apps/site/src/made/talk.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f890889e26c92dd8a14f5e4e5aad5bd78eb443a3",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f890889e26c92dd8a14f5e4e5aad5bd78eb443a3"
+    },
+    {
+      "path": "apps/site/src/main.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "800cb89fb02700f1fba2725c0e5ed338ec69e12f",
+      "size": 815,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/800cb89fb02700f1fba2725c0e5ed338ec69e12f"
+    },
+    {
+      "path": "apps/site/src/making-of.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6cf5e3bfd52e937f27338c2b88bf73dcc917def1",
+      "size": 10792,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6cf5e3bfd52e937f27338c2b88bf73dcc917def1"
+    },
+    {
+      "path": "apps/site/src/performance.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f28b1dad8afbdedc9c3e0832591ac4a2dba6d5b4",
+      "size": 1540,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f28b1dad8afbdedc9c3e0832591ac4a2dba6d5b4"
+    },
+    {
+      "path": "apps/site/src/player-canvas.tsx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "60c7bd70e59f8f3f835f3f65d6ee3781318d1111",
+      "size": 2590,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/60c7bd70e59f8f3f835f3f65d6ee3781318d1111"
+    },
+    {
+      "path": "apps/site/src/site.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7e14670e92cb16a62ce2c853cb855e7d39525d17",
+      "size": 9255,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/7e14670e92cb16a62ce2c853cb855e7d39525d17"
+    },
+    {
+      "path": "apps/site/src/voices",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "702cb94c4d59b1c18c24da5a4057c403d288e60e",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/702cb94c4d59b1c18c24da5a4057c403d288e60e"
+    },
+    {
+      "path": "apps/site/src/voices/en.m4a",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a1743b64cb87184b490d53f49dc1870d64f10787",
+      "size": 132837,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a1743b64cb87184b490d53f49dc1870d64f10787"
+    },
+    {
+      "path": "apps/site/src/voices/ja.m4a",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8c38a48358a0aad62063d4540239cffd2fba15cb",
+      "size": 159273,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/8c38a48358a0aad62063d4540239cffd2fba15cb"
+    },
+    {
+      "path": "apps/site/src/voices/zh.m4a",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6fe4cb26b30cb8aa30bdaaae675f03983f64ed82",
+      "size": 133575,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6fe4cb26b30cb8aa30bdaaae675f03983f64ed82"
+    },
+    {
+      "path": "apps/site/tsconfig.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6ad267e8be2d656c5e864810eb974b04b1c617eb",
+      "size": 235,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6ad267e8be2d656c5e864810eb974b04b1c617eb"
+    },
+    {
+      "path": "apps/site/vite.config.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "12e6a37cf68920a03af5e7fb17690ffb0e6928ef",
+      "size": 1637,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/12e6a37cf68920a03af5e7fb17690ffb0e6928ef"
+    },
+    {
+      "path": "assets",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0ea7e96b8aacbda6d9ba87ffd5429a5d850bd13f",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/0ea7e96b8aacbda6d9ba87ffd5429a5d850bd13f"
+    },
+    {
+      "path": "assets/app-icons",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a8f6e0b8c4c9ab475ebecb3ffa5dbcd35e936a7c",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/a8f6e0b8c4c9ab475ebecb3ffa5dbcd35e936a7c"
+    },
+    {
+      "path": "assets/app-icons/stage.svg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7fd17d0714da2c4e2adfcf03ab01fc1fd74a37b9",
+      "size": 34540,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/7fd17d0714da2c4e2adfcf03ab01fc1fd74a37b9"
+    },
+    {
+      "path": "assets/app-icons/studio.svg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4c66c5922f578d69e56c0c58a76554d43d97d3fa",
+      "size": 35225,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/4c66c5922f578d69e56c0c58a76554d43d97d3fa"
+    },
+    {
+      "path": "assets/characters",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "8c305fc67951e936a475703d0b53c4bab51f16e9",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/8c305fc67951e936a475703d0b53c4bab51f16e9"
+    },
+    {
+      "path": "assets/characters/lan-hero.clm",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d05f3ad669c7977e23da23de5757b49dd92b5569",
+      "size": 132,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d05f3ad669c7977e23da23de5757b49dd92b5569"
+    },
+    {
+      "path": "assets/characters/lan.clm",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3dad5cccfb4a8cff41b2cb1b0a713a4849f484ee",
+      "size": 133,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3dad5cccfb4a8cff41b2cb1b0a713a4849f484ee"
+    },
+    {
+      "path": "assets/characters/lan",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "b35261a86990edf77dfd9673e5605e2e7596a7ff",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/b35261a86990edf77dfd9673e5605e2e7596a7ff"
+    },
+    {
+      "path": "assets/characters/lan/closed-eyes.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "43818280557f9a4eee92dc4e179f6cf4714edd3b",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/43818280557f9a4eee92dc4e179f6cf4714edd3b"
+    },
+    {
+      "path": "assets/characters/lan/mouth-sheet.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "592dd2422a9e32430652e81bfcd4f657d285d76e",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/592dd2422a9e32430652e81bfcd4f657d285d76e"
+    },
+    {
+      "path": "assets/characters/lan/optimized",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "75fdaaa5454d3f488399093fbc6cfa5aafa2f7f2",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/75fdaaa5454d3f488399093fbc6cfa5aafa2f7f2"
+    },
+    {
+      "path": "assets/characters/lan/optimized/back hair.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "86c2a37bff3587c3a566e31627669974319a49ae",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/86c2a37bff3587c3a566e31627669974319a49ae"
+    },
+    {
+      "path": "assets/characters/lan/optimized/bottomwear.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7b52f67532486d927ad0248048cf69b63db27100",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/7b52f67532486d927ad0248048cf69b63db27100"
+    },
+    {
+      "path": "assets/characters/lan/optimized/ears.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "90b0ff187157f1e747731b461cf9118743663993",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/90b0ff187157f1e747731b461cf9118743663993"
+    },
+    {
+      "path": "assets/characters/lan/optimized/eyebrow.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f26003218af2479a15e970cd2b0cdb81105840db",
+      "size": 129,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f26003218af2479a15e970cd2b0cdb81105840db"
+    },
+    {
+      "path": "assets/characters/lan/optimized/eyelash.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0c87c79d940c2b551964e4cdae1cf2ee2b12c63e",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/0c87c79d940c2b551964e4cdae1cf2ee2b12c63e"
+    },
+    {
+      "path": "assets/characters/lan/optimized/eyewhite.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b6ef5e5fb66f3f268286d24d8b47f05371200d1e",
+      "size": 128,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b6ef5e5fb66f3f268286d24d8b47f05371200d1e"
+    },
+    {
+      "path": "assets/characters/lan/optimized/face.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a0c2b5eb3d38d2a8726999e840cbcecc5e403ef8",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a0c2b5eb3d38d2a8726999e840cbcecc5e403ef8"
+    },
+    {
+      "path": "assets/characters/lan/optimized/footwear.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1c73818ee141a233e3afb4b6d04b92e4f0e31121",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1c73818ee141a233e3afb4b6d04b92e4f0e31121"
+    },
+    {
+      "path": "assets/characters/lan/optimized/front hair.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7654199a49c76ec9d51305cd7ef2f69cee9a849e",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/7654199a49c76ec9d51305cd7ef2f69cee9a849e"
+    },
+    {
+      "path": "assets/characters/lan/optimized/handwear.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "00771bd70f9098a5a044d25868d839c9005964ca",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/00771bd70f9098a5a044d25868d839c9005964ca"
+    },
+    {
+      "path": "assets/characters/lan/optimized/info.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "783faa2a5f859dc15fca9d562a4810eeeb39b07e",
+      "size": 1644,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/783faa2a5f859dc15fca9d562a4810eeeb39b07e"
+    },
+    {
+      "path": "assets/characters/lan/optimized/irides.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e819fd8f7fda8e8a2f81afa782854032f2db82d0",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e819fd8f7fda8e8a2f81afa782854032f2db82d0"
+    },
+    {
+      "path": "assets/characters/lan/optimized/legwear.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9ff3ced87c25e0ce723d4017b71bbef6ec6a5b6c",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/9ff3ced87c25e0ce723d4017b71bbef6ec6a5b6c"
+    },
+    {
+      "path": "assets/characters/lan/optimized/mouth.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a943fabbf14ed8eb9ab50e7a901ae54f8a1b19ce",
+      "size": 129,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a943fabbf14ed8eb9ab50e7a901ae54f8a1b19ce"
+    },
+    {
+      "path": "assets/characters/lan/optimized/neck.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0d010db2685d92f2cd2d4e9bd8c8e2683db21675",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/0d010db2685d92f2cd2d4e9bd8c8e2683db21675"
+    },
+    {
+      "path": "assets/characters/lan/optimized/nose.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "972346a6d212c4c686ab1d99a3f3de2384f29a0a",
+      "size": 129,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/972346a6d212c4c686ab1d99a3f3de2384f29a0a"
+    },
+    {
+      "path": "assets/characters/lan/optimized/topwear.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "30f190d571c5c0fb77c4e8dd97558f912601e7fa",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/30f190d571c5c0fb77c4e8dd97558f912601e7fa"
+    },
+    {
+      "path": "assets/characters/lan/src_img.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4ea06cc4c74461a80ca9ce108e35078f79f955f9",
+      "size": 132,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/4ea06cc4c74461a80ca9ce108e35078f79f955f9"
+    },
+    {
+      "path": "assets/editor-overview.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5844f34b0336384f26da9ef1e33a5a0077c71753",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5844f34b0336384f26da9ef1e33a5a0077c71753"
+    },
+    {
+      "path": "assets/hero.avif",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e9f579b9830f657b507c25de9aa67b59f512bf57",
+      "size": 132,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e9f579b9830f657b507c25de9aa67b59f512bf57"
+    },
+    {
+      "path": "assets/hero.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6d1da3ebf9644ae79712d5de00a227e876e44a02",
+      "size": 132,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6d1da3ebf9644ae79712d5de00a227e876e44a02"
+    },
+    {
+      "path": "assets/home-poster.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c4b2136641bd23c89731b3279f1f46528e45106d",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c4b2136641bd23c89731b3279f1f46528e45106d"
+    },
+    {
+      "path": "assets/lip-sync.avif",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "80f54e731023f414613f91cf52da52c6b0f13fa7",
+      "size": 130,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/80f54e731023f414613f91cf52da52c6b0f13fa7"
+    },
+    {
+      "path": "assets/lip-sync.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4d38ae6542e33dd1d10b68d55a712654964fdd55",
+      "size": 132,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/4d38ae6542e33dd1d10b68d55a712654964fdd55"
+    },
+    {
+      "path": "assets/live.avif",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "833b644292f00a3f752a731c3034c494b91dcb24",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/833b644292f00a3f752a731c3034c494b91dcb24"
+    },
+    {
+      "path": "assets/live.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c11c5e82df671bc57c9ddd98f38798eae947f68a",
+      "size": 132,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c11c5e82df671bc57c9ddd98f38798eae947f68a"
+    },
+    {
+      "path": "assets/logo-transparent.svg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "447fc181b3aaa477e619de9ec5b98de9524ba342",
+      "size": 793,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/447fc181b3aaa477e619de9ec5b98de9524ba342"
+    },
+    {
+      "path": "assets/logo.svg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "524c3c20fa14160f053a93526ce8da7bdbf62873",
+      "size": 842,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/524c3c20fa14160f053a93526ce8da7bdbf62873"
+    },
+    {
+      "path": "assets/title.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "576223fa4545af4bff19f95985be0a0d44f1182f",
+      "size": 131,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/576223fa4545af4bff19f95985be0a0d44f1182f"
+    },
+    {
+      "path": "bun.lock",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8704e88130465f9909d7923cff3d887535236725",
+      "size": 23543,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/8704e88130465f9909d7923cff3d887535236725"
+    },
+    {
+      "path": "bunfig.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "537badbebe80a405080b515ac704d006668c622e",
+      "size": 291,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/537badbebe80a405080b515ac704d006668c622e"
+    },
+    {
+      "path": "clippy.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8a035ad07a9267f9de7bec5ef9bf616f57267add",
+      "size": 590,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/8a035ad07a9267f9de7bec5ef9bf616f57267add"
+    },
+    {
+      "path": "crates",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "22a6427cc2c666eb0b4ac510437143e28372ce97",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/22a6427cc2c666eb0b4ac510437143e28372ce97"
+    },
+    {
+      "path": "crates/catchlight-auto-rig",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "91106622e054ff96227023da94282cd98e9ba1e9",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/91106622e054ff96227023da94282cd98e9ba1e9"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/Cargo.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "14bb1fa9e5fb81f2800bc31e38645c0fabc7b62d",
+      "size": 1077,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/14bb1fa9e5fb81f2800bc31e38645c0fabc7b62d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/LICENSE-APACHE",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "1cd601d0a3affae83854be02a0afdec3b7a9ec4d",
+      "size": 20,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1cd601d0a3affae83854be02a0afdec3b7a9ec4d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/LICENSE-MIT",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "b2cfbdc7b0b4653afd753a7b07a036dd62e94a67",
+      "size": 17,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b2cfbdc7b0b4653afd753a7b07a036dd62e94a67"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d75f17aea225a2b91ce6ec0a94a5ecfb3362038",
+      "size": 4113,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5d75f17aea225a2b91ce6ec0a94a5ecfb3362038"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/THIRD-PARTY-NOTICES.md",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "3e1dfa5fef9c6de6c1feb71f86570e6cba9cf18f",
+      "size": 28,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3e1dfa5fef9c6de6c1feb71f86570e6cba9cf18f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "73aa6ca2fe4dfbe900862dbc97493e54731c3f0a",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/73aa6ca2fe4dfbe900862dbc97493e54731c3f0a"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/clm.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba50fa6c60476bad3baeafef639f4d9073633c0f",
+      "size": 5703,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ba50fa6c60476bad3baeafef639f4d9073633c0f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/drawn_mouth.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e90b56addc131c03d0c8a56f9d0a291eff7889d6",
+      "size": 12742,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e90b56addc131c03d0c8a56f9d0a291eff7889d6"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/error.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5dc1081336e7451eeb88a2db40d5e732b9e5417f",
+      "size": 1360,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5dc1081336e7451eeb88a2db40d5e732b9e5417f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/expressions.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9fa1c376287dd9d341135bcfc6ec10b51e4f2c9d",
+      "size": 16823,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/9fa1c376287dd9d341135bcfc6ec10b51e4f2c9d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/eyesheet.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "96753b654a828e578e8428530bfa97dd08c2de9e",
+      "size": 23588,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/96753b654a828e578e8428530bfa97dd08c2de9e"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/face_landmarks.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "11a595bc1b13b49de5e002035a964dceef11808c",
+      "size": 17380,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/11a595bc1b13b49de5e002035a964dceef11808c"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/face_landmarks",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ced9580565de3ec81eb1b81a153a3b5c910487b2",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/ced9580565de3ec81eb1b81a153a3b5c910487b2"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/face_landmarks/hrnet.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "571af45a573f98dfd63ba4671a897d342241aea4",
+      "size": 26957,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/571af45a573f98dfd63ba4671a897d342241aea4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/facepaint.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a7913ef1f33c3ed86c04dce12f2e191ba5d266e5",
+      "size": 20319,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a7913ef1f33c3ed86c04dce12f2e191ba5d266e5"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/figure.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "08a8c2f559bfdebf81e986efe2098f07250b1f7f",
+      "size": 1380,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/08a8c2f559bfdebf81e986efe2098f07250b1f7f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/fringe.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "30372b12631a46fc23a0b30a07b2fb4234cacd33",
+      "size": 36,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/30372b12631a46fc23a0b30a07b2fb4234cacd33"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/garmentshadow.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4e0e1fa647106b231c5ade232361281c210e6df",
+      "size": 6179,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e4e0e1fa647106b231c5ade232361281c210e6df"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/grid.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "17649fe0b9ba5e99535f0edf3b09e8483363101a",
+      "size": 9913,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/17649fe0b9ba5e99535f0edf3b09e8483363101a"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/headgraph.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d4b9fa158bd08618b3fcc238d77eef7b60ab70f",
+      "size": 18227,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5d4b9fa158bd08618b3fcc238d77eef7b60ab70f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/headgraph",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "66f22e0bb3e1fecceb13e2a9a1143d8433314648",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/66f22e0bb3e1fecceb13e2a9a1143d8433314648"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/headgraph/shadow.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d74ae7d22c21de1deccd1bb2fda708c3b463d62f",
+      "size": 9196,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d74ae7d22c21de1deccd1bb2fda708c3b463d62f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/image_edit.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7f3882dfa390af0dbb974969d39ccd265ef27f0b",
+      "size": 10440,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/7f3882dfa390af0dbb974969d39ccd265ef27f0b"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/image_edit",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f025d1783f30f3647624b87d109d41fea7826039",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/f025d1783f30f3647624b87d109d41fea7826039"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/image_edit/gemini.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3d48ac47df0b179193e062ccf019e3f40e3d8676",
+      "size": 23225,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3d48ac47df0b179193e062ccf019e3f40e3d8676"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/image_edit/gpt.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fdf171aa73f8d812bd7455f9cbaa76be0740888a",
+      "size": 15396,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/fdf171aa73f8d812bd7455f9cbaa76be0740888a"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/image_edit/service.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "091b9a6b6ad7c1183b2fc8d88cce325efa75179f",
+      "size": 5830,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/091b9a6b6ad7c1183b2fc8d88cce325efa75179f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/lashsplit.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f9f686e831141c851e8a90f29a09e883d2bb22f0",
+      "size": 10417,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f9f686e831141c851e8a90f29a09e883d2bb22f0"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/layer_stack.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fd068e4ea02d31094130bc367549a516c1b7150f",
+      "size": 27640,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/fd068e4ea02d31094130bc367549a516c1b7150f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/layers.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "94a8be5df83b99d97afde6443e0bab7e30b65fac",
+      "size": 14643,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/94a8be5df83b99d97afde6443e0bab7e30b65fac"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/lib.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fbb2f7a8dc455ee78004949386e71644c261dfa0",
+      "size": 898,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/fbb2f7a8dc455ee78004949386e71644c261dfa0"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/lidcrease.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "78c33622928fa13441f12b0b8775a198064d0192",
+      "size": 17650,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/78c33622928fa13441f12b0b8775a198064d0192"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/mouthsheet.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a03f3f597baa20d57243fdb3cb775cb7cf1626da",
+      "size": 36598,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a03f3f597baa20d57243fdb3cb775cb7cf1626da"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "63b6a9d8d39af2d44ed6af8ff1d3ab6657f4edd4",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/63b6a9d8d39af2d44ed6af8ff1d3ab6657f4edd4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/color.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e59dbf6891826e7b9bf48fb3fcd87724fd2fed51",
+      "size": 7389,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e59dbf6891826e7b9bf48fb3fcd87724fd2fed51"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/cv.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9a2b66599db76c2f97aebcb9afa283f35558f6d6",
+      "size": 44944,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/9a2b66599db76c2f97aebcb9afa283f35558f6d6"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/filter.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fbb68672bdc511e3f0ae7044f8642e074d7ffa92",
+      "size": 23929,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/fbb68672bdc511e3f0ae7044f8642e074d7ffa92"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/label.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5545ed414c0a6ceb0fd1d61e61d0e5e454e498bd",
+      "size": 6795,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5545ed414c0a6ceb0fd1d61e61d0e5e454e498bd"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/math.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d752f96ed7badc0ff715f98c7838f059500884b2",
+      "size": 28086,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d752f96ed7badc0ff715f98c7838f059500884b2"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/mesh.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "08d6e005428aca355befe38c26c5f510488f5551",
+      "size": 13151,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/08d6e005428aca355befe38c26c5f510488f5551"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/mod.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1adbc063183e1f02f3c77d390812901eed8d0bac",
+      "size": 143,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1adbc063183e1f02f3c77d390812901eed8d0bac"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/morph.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "80e8902d8569eae6da4b0d09ea736c9cec6f4cd6",
+      "size": 5542,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/80e8902d8569eae6da4b0d09ea736c9cec6f4cd6"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/par.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "315ab2bfb5d7f381aa1822adf8e20ce5032a5d2d",
+      "size": 699,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/315ab2bfb5d7f381aa1822adf8e20ce5032a5d2d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/pil.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e995a3cb58a92482663a6b1400834df730b4404d",
+      "size": 18171,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e995a3cb58a92482663a6b1400834df730b4404d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/ops/sample.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0f3e94e46da80c65e3383aad9feb79e660bacabc",
+      "size": 11804,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/0f3e94e46da80c65e3383aad9feb79e660bacabc"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/paint.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4ae8d61fff6566b13fb40963c4597ead8376db3a",
+      "size": 5743,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/4ae8d61fff6566b13fb40963c4597ead8376db3a"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/paint",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "68b759a9ff844b3afce8596b426e6a0be5a90398",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/68b759a9ff844b3afce8596b426e6a0be5a90398"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/paint/contact.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5b24d7928e788093782116706a1141eebb62629b",
+      "size": 4668,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5b24d7928e788093782116706a1141eebb62629b"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/pictures.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6a8066e1f529d3e58d487a7e105003655f099f5",
+      "size": 14015,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a6a8066e1f529d3e58d487a7e105003655f099f5"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/pipeline.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6c367980a64e1fde0fd021de2fca029aa334c2a",
+      "size": 24968,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a6c367980a64e1fde0fd021de2fca029aa334c2a"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "61c1ce317d82b401709e1f65e2f4a6868cc11a39",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/61c1ce317d82b401709e1f65e2f4a6868cc11a39"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/back_hair_deghost.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0fd1e2355356580a6bc6369d05ffdf3749038be3",
+      "size": 1806,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/0fd1e2355356580a6bc6369d05ffdf3749038be3"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/blush_split.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "da2f94dc94d22219bd08544c1f5142b0ec6734ae",
+      "size": 2069,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/da2f94dc94d22219bd08544c1f5142b0ec6734ae"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/cheek_outline.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ca67dd4ebc1299aaf98bac78e48980cf8d6caefc",
+      "size": 9938,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ca67dd4ebc1299aaf98bac78e48980cf8d6caefc"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/cheek_paint.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "49f70407bd98199a2ecc059cd650610e67632860",
+      "size": 3674,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/49f70407bd98199a2ecc059cd650610e67632860"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/clothing_shadows.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "064821f41dbd54516dbe60ce968120eb1d6a8117",
+      "size": 16785,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/064821f41dbd54516dbe60ce968120eb1d6a8117"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/collar_cut.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b7ebeddd98f330a1215d89457ce5f52a8a8193a8",
+      "size": 9063,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b7ebeddd98f330a1215d89457ce5f52a8a8193a8"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/dropped_restore.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "85a49b2b596ba3776acccd49cee1d24505336be1",
+      "size": 4274,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/85a49b2b596ba3776acccd49cee1d24505336be1"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/ears.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9b1bd5246d45afec66e0c9ca021eb3a5ce1b97a4",
+      "size": 4992,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/9b1bd5246d45afec66e0c9ca021eb3a5ce1b97a4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/eyewhite_recover.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d37e8cac05bb63864af0643228b398074362aa6b",
+      "size": 4872,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d37e8cac05bb63864af0643228b398074362aa6b"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/eyewhite_shape.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4f5c7307f59d82a2c9530c4ecb25c644fd40e04",
+      "size": 4550,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e4f5c7307f59d82a2c9530c4ecb25c644fd40e04"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/face_clean.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1a6d049ba97542bca84278e9ef7cb143ba7bd50e",
+      "size": 2438,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1a6d049ba97542bca84278e9ef7cb143ba7bd50e"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/face_rebuild.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bab36b2e0d1287830180b0954015fda6e0f8493f",
+      "size": 3214,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/bab36b2e0d1287830180b0954015fda6e0f8493f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/face_shadow_split.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "15d654d662f9e91c4508fb0c11902ecdffd0265c",
+      "size": 2168,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/15d654d662f9e91c4508fb0c11902ecdffd0265c"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/feature_underpaint.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a17349930c07922d8e453f50fdacffe24d1f8c07",
+      "size": 2710,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a17349930c07922d8e453f50fdacffe24d1f8c07"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/fringe_shadow.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c37caedc31c443278121f28ec4c4c1391bc7130a",
+      "size": 3971,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c37caedc31c443278121f28ec4c4c1391bc7130a"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/garment_project.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "be939ea0f3b3203613c65aaf3991376da395dd3c",
+      "size": 6273,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/be939ea0f3b3203613c65aaf3991376da395dd3c"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/hair_edge_unmatte.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4b0b92e6cd79110efab413136726c806cc31028d",
+      "size": 4603,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/4b0b92e6cd79110efab413136726c806cc31028d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/hair_openings.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "80635190948cc480494acd45712b2927479f90d4",
+      "size": 9607,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/80635190948cc480494acd45712b2927479f90d4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/hair_outline.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d2be8c89d56b67568bb83f58807f32f47ce29232",
+      "size": 8937,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d2be8c89d56b67568bb83f58807f32f47ce29232"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/hair_under.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9fc76beea478d0b76b5618a5089ed6f92401eebb",
+      "size": 1247,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/9fc76beea478d0b76b5618a5089ed6f92401eebb"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/hair_underlay.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bc95eea820ef102f243e28a6c221a279679ddfce",
+      "size": 2733,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/bc95eea820ef102f243e28a6c221a279679ddfce"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/hole_fill.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b0a09a6b5146dca45cf02daad7bfa046b3306ff1",
+      "size": 21283,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b0a09a6b5146dca45cf02daad7bfa046b3306ff1"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/iris_gloss.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "46b0bc74503d2d352f3fe7f4acd849909c806091",
+      "size": 3485,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/46b0bc74503d2d352f3fe7f4acd849909c806091"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/iris_shape.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9b804ef44e219312df55c83205d51fc72701bb51",
+      "size": 5347,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/9b804ef44e219312df55c83205d51fc72701bb51"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/legwear_deshadow.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "09b6842e6ce10ab59109eb7bb7c8d6e9988281e9",
+      "size": 3620,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/09b6842e6ce10ab59109eb7bb7c8d6e9988281e9"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/lid_crease.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1d63a4e1940c5b6480c11e8ea6e77b1b51c99b7c",
+      "size": 1079,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1d63a4e1940c5b6480c11e8ea6e77b1b51c99b7c"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/mod.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6af377d88d11226c68ed4cf843cf88e0e21896be",
+      "size": 5053,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6af377d88d11226c68ed4cf843cf88e0e21896be"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/mouth_shadow.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e07516e7bb6a41d8c299d7894adee8ced0011906",
+      "size": 5973,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e07516e7bb6a41d8c299d7894adee8ced0011906"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/mouth_split.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c2abcb1bacb8aedc83b730ccf1bcede6a79e6c33",
+      "size": 20248,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c2abcb1bacb8aedc83b730ccf1bcede6a79e6c33"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/mouth_underpaint.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0367092564a1fb16cc1da0b17eff55e1fdd1ea7d",
+      "size": 3222,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/0367092564a1fb16cc1da0b17eff55e1fdd1ea7d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/neck_join_clean.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5b9f3fbafb3d4d0049c74ffd384f68a60ace9fb4",
+      "size": 10909,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5b9f3fbafb3d4d0049c74ffd384f68a60ace9fb4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/neck_join_contour.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba9b2c25725194df61708bb1b947da86e84b2e34",
+      "size": 12155,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ba9b2c25725194df61708bb1b947da86e84b2e34"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/neck_shadow_fill.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4066347c5809b0dda3c97383cdd10421bbfe7f3d",
+      "size": 6100,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/4066347c5809b0dda3c97383cdd10421bbfe7f3d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/neck_shadow_split.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "db0ed67f8e1bf2e33898f9ab4847bb0c05338e2d",
+      "size": 20363,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/db0ed67f8e1bf2e33898f9ab4847bb0c05338e2d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/neckline_repair.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1cb4cc5d27bbd687c70a85df639aba239ecee546",
+      "size": 10659,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1cb4cc5d27bbd687c70a85df639aba239ecee546"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/nose_cut.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1801d10af087dddd7ad788d6e863363a363275b8",
+      "size": 5119,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1801d10af087dddd7ad788d6e863363a363275b8"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/nose_matte.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "93c773f0465fb73afd0e2f7c49d9cdc5e45af0ac",
+      "size": 6859,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/93c773f0465fb73afd0e2f7c49d9cdc5e45af0ac"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/sclera_clean.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "19508ae1efcad36e54cf20a484ece5dd4b01d236",
+      "size": 2010,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/19508ae1efcad36e54cf20a484ece5dd4b01d236"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/shadows.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e096743850ef44ad54bf0de87893c4116eb09b94",
+      "size": 2369,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e096743850ef44ad54bf0de87893c4116eb09b94"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/silhouette_refine.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "210fb2ce89aa10ddfd0ef77d447cf9e824a08dd8",
+      "size": 1399,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/210fb2ce89aa10ddfd0ef77d447cf9e824a08dd8"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/skin_tone.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6fd8d2cb89486d6fed34ac69193f5ebb733b7d35",
+      "size": 1596,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6fd8d2cb89486d6fed34ac69193f5ebb733b7d35"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/repair/unclaimed_adopt.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eab8ed0b30f0f5e23b16e871ea996b09719f6429",
+      "size": 8223,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/eab8ed0b30f0f5e23b16e871ea996b09719f6429"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/restholes.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "620e888c34f0e5da897945f419f1242cbed2230b",
+      "size": 3312,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/620e888c34f0e5da897945f419f1242cbed2230b"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "12f755d5cfd0dfdee70db4884c32d631fba82161",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/12f755d5cfd0dfdee70db4884c32d631fba82161"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/arm_front.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1663925bc80cc5eb5bc7b5d5e2f26724b5d8d6a6",
+      "size": 9944,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1663925bc80cc5eb5bc7b5d5e2f26724b5d8d6a6"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/body.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "11b8c100e2cbe28ce79293c250d6e14dd954444c",
+      "size": 19055,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/11b8c100e2cbe28ce79293c250d6e14dd954444c"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/build.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a5a9042a6c7291f9b86a0bed5929d6d32fe5b93b",
+      "size": 106222,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a5a9042a6c7291f9b86a0bed5929d6d32fe5b93b"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/collar.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "30619d1af57b2bb4ef5b1f1e2124878f21c9bdf4",
+      "size": 6756,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/30619d1af57b2bb4ef5b1f1e2124878f21c9bdf4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/compact.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "894a466c3c271921375e9b378801cf8acd20a97d",
+      "size": 3537,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/894a466c3c271921375e9b378801cf8acd20a97d"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/ear.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "43a56bfe3eaa16503a1a95ca39fb7143da7c0876",
+      "size": 9325,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/43a56bfe3eaa16503a1a95ca39fb7143da7c0876"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/expr.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b98c92761c9798e95afbbb47f95c1be066b0b04f",
+      "size": 19015,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b98c92761c9798e95afbbb47f95c1be066b0b04f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/expression_art.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dbd2b1a7017747c22421a7ffb12480454aa96ecd",
+      "size": 33398,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/dbd2b1a7017747c22421a7ffb12480454aa96ecd"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/expression_guides.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "288d667130c9b7088326f11f070a009ac95a010e",
+      "size": 14884,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/288d667130c9b7088326f11f070a009ac95a010e"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/eyelid.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d361e1205f2e4214769c6b866f2f4a14dc30e286",
+      "size": 4707,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d361e1205f2e4214769c6b866f2f4a14dc30e286"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/fields.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c97c8ec29169629c6a17674a7c5de09002fe7b42",
+      "size": 40179,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c97c8ec29169629c6a17674a7c5de09002fe7b42"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/fits.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "57fd5a629df269cb20dbc0b6742e2ec58d3ac790",
+      "size": 4531,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/57fd5a629df269cb20dbc0b6742e2ec58d3ac790"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/fixture.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8ff5087e98466288d442eb255337586120033789",
+      "size": 4990,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/8ff5087e98466288d442eb255337586120033789"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/frame.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1c0e2ad1c2e4e3af85f6e8ad58c7ff534904fce4",
+      "size": 14197,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1c0e2ad1c2e4e3af85f6e8ad58c7ff534904fce4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/gaze_rotation.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6c39b6b1fcdb09c02ae8c723485a0a94646d8ae6",
+      "size": 12097,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6c39b6b1fcdb09c02ae8c723485a0a94646d8ae6"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/hair_regions.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b204261decfc1ef2fac078d13c1677f0167b1b79",
+      "size": 18423,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b204261decfc1ef2fac078d13c1677f0167b1b79"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/hair_sway.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "be6bcc27927e74148a56fa8ea5f63fe2c8a85ac4",
+      "size": 26018,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/be6bcc27927e74148a56fa8ea5f63fe2c8a85ac4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/head_fit.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5cad045824d7b3f57149a481b8340b64d4d50e7b",
+      "size": 24057,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5cad045824d7b3f57149a481b8340b64d4d50e7b"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/head_track.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f7a184d90cf511a7ade7010ac6727d0788f9b878",
+      "size": 47055,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f7a184d90cf511a7ade7010ac6727d0788f9b878"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/jaw_shadow.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dcadf23896c7f986fcb12b12857bdc84366f64ec",
+      "size": 7101,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/dcadf23896c7f986fcb12b12857bdc84366f64ec"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/layers.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2e0c4e464c4ee6eac82cbdbdc427cfb25775ed42",
+      "size": 45608,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/2e0c4e464c4ee6eac82cbdbdc427cfb25775ed42"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/legs.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eeb76a310896bf33da9a5d853729c034649c793a",
+      "size": 19195,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/eeb76a310896bf33da9a5d853729c034649c793a"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/limbs.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8bc002ed7d3037e2dde04b5c453581315de0bd81",
+      "size": 15121,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/8bc002ed7d3037e2dde04b5c453581315de0bd81"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/material.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8019cee7adbb211d92498d0bd41d56a7679d6221",
+      "size": 3384,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/8019cee7adbb211d92498d0bd41d56a7679d6221"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/meshing.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e2d08c557bea0752d113965a286a4610ca949286",
+      "size": 5672,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e2d08c557bea0752d113965a286a4610ca949286"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/mod.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "067a20123b07aebf1e44cd1a01b36913c03fe8ad",
+      "size": 767,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/067a20123b07aebf1e44cd1a01b36913c03fe8ad"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/motion_fit.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1bc9f3f262aa7ef8cc2a559ad7ac38715ae0a8a4",
+      "size": 15940,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1bc9f3f262aa7ef8cc2a559ad7ac38715ae0a8a4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/motion_response.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "96aa04c4d809b730e302c3f64813ca21cd627523",
+      "size": 5638,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/96aa04c4d809b730e302c3f64813ca21cd627523"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/mouth.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ea4d8ba431cfaeb5952e8b8c26f74d8a5343b4f8",
+      "size": 35256,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ea4d8ba431cfaeb5952e8b8c26f74d8a5343b4f8"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/mouth_art.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "78f10a6abeb020d2f4e638af49c0fdca83e85f88",
+      "size": 23248,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/78f10a6abeb020d2f4e638af49c0fdca83e85f88"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/mouth_contact.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3bdb4c6f60759c4cb5687224e7740d48428513ff",
+      "size": 5947,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3bdb4c6f60759c4cb5687224e7740d48428513ff"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/mouth_draw.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5e3786113e533c1d5a2899a836566c4036866e3b",
+      "size": 962,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5e3786113e533c1d5a2899a836566c4036866e3b"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/mouth_follow.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c4ab82f3a4af5c73775ab62783a0ad781b2a2fef",
+      "size": 17184,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c4ab82f3a4af5c73775ab62783a0ad781b2a2fef"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/mouth_ribbon.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a26c82d10b61e32899c1282ec58367c8ddd0cda4",
+      "size": 12052,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a26c82d10b61e32899c1282ec58367c8ddd0cda4"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/neck.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "250e587aeb0f0d8f84c85a086215659809116e4f",
+      "size": 5217,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/250e587aeb0f0d8f84c85a086215659809116e4f"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/parts.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ae0b69d3b7866e1c84926102463ef161bbaecaf7",
+      "size": 29084,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ae0b69d3b7866e1c84926102463ef161bbaecaf7"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/pitch.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ee7b4aa9b59e7f32906cdf1fa0a4f7c4cf28c9f8",
+      "size": 17468,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ee7b4aa9b59e7f32906cdf1fa0a4f7c4cf28c9f8"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/sampling.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "42825c8c2e82b52b03b160bd41c141501f726db2",
+      "size": 4009,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/42825c8c2e82b52b03b160bd41c141501f726db2"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/scalp.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d7613963d7298d23665ab038fb881471d0899a27",
+      "size": 17087,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d7613963d7298d23665ab038fb881471d0899a27"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/seam.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6efc24698a662bae3d8c10a54aacf9a5181ce5dd",
+      "size": 5664,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/6efc24698a662bae3d8c10a54aacf9a5181ce5dd"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/sheet.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a832e63a3658bc255063434f0e4d0e316133e4ba",
+      "size": 13076,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/a832e63a3658bc255063434f0e4d0e316133e4ba"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/speech.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ece70ae1460c73b6da5441a21b9a32b15de81e12",
+      "size": 13063,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ece70ae1460c73b6da5441a21b9a32b15de81e12"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/strand.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d33ef8d6494ed84b3a06d4cfbb4252e8aa0ab8c3",
+      "size": 3741,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d33ef8d6494ed84b3a06d4cfbb4252e8aa0ab8c3"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rig/tree.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "49ccd58e43e699aaa4e6ec1ba5da1c3e38a99314",
+      "size": 24274,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/49ccd58e43e699aaa4e6ec1ba5da1c3e38a99314"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/rigmeasure.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "727d73a47a9677172906684e21a2e1420cb136df",
+      "size": 17048,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/727d73a47a9677172906684e21a2e1420cb136df"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/standard.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "644b31846c3b0a4c9743dec20b440ac52c1cf391",
+      "size": 4044,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/644b31846c3b0a4c9743dec20b440ac52c1cf391"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/tags.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2611831ead007617d3ee0852d31b1d29a607b2a5",
+      "size": 3228,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/2611831ead007617d3ee0852d31b1d29a607b2a5"
+    },
+    {
+      "path": "crates/catchlight-auto-rig/src/tuning.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "41a12caf44f49a669ba2bfd837bf97ea3940eb70",
+      "size": 13593,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/41a12caf44f49a669ba2bfd837bf97ea3940eb70"
+    },
+    {
+      "path": "crates/catchlight-bevy",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "3a76d214ab10fd43be7704ee6d46caab83b0a0f7",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/3a76d214ab10fd43be7704ee6d46caab83b0a0f7"
+    },
+    {
+      "path": "crates/catchlight-bevy/Cargo.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "450bc75490b4fc320f77f3a245e68cb9cbe39655",
+      "size": 1085,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/450bc75490b4fc320f77f3a245e68cb9cbe39655"
+    },
+    {
+      "path": "crates/catchlight-bevy/LICENSE-APACHE",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "1cd601d0a3affae83854be02a0afdec3b7a9ec4d",
+      "size": 20,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1cd601d0a3affae83854be02a0afdec3b7a9ec4d"
+    },
+    {
+      "path": "crates/catchlight-bevy/LICENSE-MIT",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "b2cfbdc7b0b4653afd753a7b07a036dd62e94a67",
+      "size": 17,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b2cfbdc7b0b4653afd753a7b07a036dd62e94a67"
+    },
+    {
+      "path": "crates/catchlight-bevy/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b47542fb1c9ea0482ba5ce3f247e6241e3ef0a30",
+      "size": 679,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b47542fb1c9ea0482ba5ce3f247e6241e3ef0a30"
+    },
+    {
+      "path": "crates/catchlight-bevy/THIRD-PARTY-NOTICES.md",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "3e1dfa5fef9c6de6c1feb71f86570e6cba9cf18f",
+      "size": 28,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3e1dfa5fef9c6de6c1feb71f86570e6cba9cf18f"
+    },
+    {
+      "path": "crates/catchlight-bevy/examples",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "75aa0e4443955bea9435c9d0088820a47b5f7fd1",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/75aa0e4443955bea9435c9d0088820a47b5f7fd1"
+    },
+    {
+      "path": "crates/catchlight-bevy/examples/bevy_puppets.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "324954cbf3af000f12fac6eb809911e903779b45",
+      "size": 7699,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/324954cbf3af000f12fac6eb809911e903779b45"
+    },
+    {
+      "path": "crates/catchlight-bevy/src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "6460ca897187e2a5cc2e3baff9487c5adc9b1466",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/6460ca897187e2a5cc2e3baff9487c5adc9b1466"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/asset.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22e7bc47d5337eb30b71b0ebab3f092035630dd8",
+      "size": 2932,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/22e7bc47d5337eb30b71b0ebab3f092035630dd8"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/camera_controls.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "79b847bda4897452161a36c68efaf417cbb5cc26",
+      "size": 4230,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/79b847bda4897452161a36c68efaf417cbb5cc26"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/components.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "999af808d1e19aaa517908b9ff07426e85f04b9a",
+      "size": 4368,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/999af808d1e19aaa517908b9ff07426e85f04b9a"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/extract.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3b6ba6c95f2918f7b16afaffd23f7415522d1dc7",
+      "size": 7091,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3b6ba6c95f2918f7b16afaffd23f7415522d1dc7"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/lib.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aa01ce597f4da110ca5bf48b3b3f62a75f518e2e",
+      "size": 731,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/aa01ce597f4da110ca5bf48b3b3f62a75f518e2e"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/node.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba59d3a8574e7c044cff6547dff1844b922fe14b",
+      "size": 4322,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/ba59d3a8574e7c044cff6547dff1844b922fe14b"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/plugin.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "67a74c7f0ba4f7724471ac4c2a815afcf722a5fa",
+      "size": 2530,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/67a74c7f0ba4f7724471ac4c2a815afcf722a5fa"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/prepare.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3c6616920a7751d663f7f9f700259df53a8f29fe",
+      "size": 13584,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3c6616920a7751d663f7f9f700259df53a8f29fe"
+    },
+    {
+      "path": "crates/catchlight-bevy/src/update.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f1bc8fadf68808bc1000137de51943c934fb7285",
+      "size": 658,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/f1bc8fadf68808bc1000137de51943c934fb7285"
+    },
+    {
+      "path": "crates/catchlight-bevy/tests",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "59f859274200c6394604290c4a8e243052494249",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/59f859274200c6394604290c4a8e243052494249"
+    },
+    {
+      "path": "crates/catchlight-bevy/tests/puppets_over_one_model.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "40f90662ec0a27b58a61a03650fc5518a5718df2",
+      "size": 18173,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/40f90662ec0a27b58a61a03650fc5518a5718df2"
+    },
+    {
+      "path": "crates/catchlight-bevy/tests/renders_headless.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d710ff04362b790782fa40df300ebcd8e50a5ede",
+      "size": 25308,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/d710ff04362b790782fa40df300ebcd8e50a5ede"
+    },
+    {
+      "path": "crates/catchlight-cli",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "18422b16135340bbba32f6b24d6d63f75447b714",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/18422b16135340bbba32f6b24d6d63f75447b714"
+    },
+    {
+      "path": "crates/catchlight-cli/Cargo.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "28ab1b86be2db450bb173d6bee5c8b99bff8ed7d",
+      "size": 1783,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/28ab1b86be2db450bb173d6bee5c8b99bff8ed7d"
+    },
+    {
+      "path": "crates/catchlight-cli/LICENSE-APACHE",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "1cd601d0a3affae83854be02a0afdec3b7a9ec4d",
+      "size": 20,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1cd601d0a3affae83854be02a0afdec3b7a9ec4d"
+    },
+    {
+      "path": "crates/catchlight-cli/LICENSE-MIT",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "b2cfbdc7b0b4653afd753a7b07a036dd62e94a67",
+      "size": 17,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/b2cfbdc7b0b4653afd753a7b07a036dd62e94a67"
+    },
+    {
+      "path": "crates/catchlight-cli/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5cf1440ee950cc77bc3d68b32e350f666398a88b",
+      "size": 1748,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/5cf1440ee950cc77bc3d68b32e350f666398a88b"
+    },
+    {
+      "path": "crates/catchlight-cli/THIRD-PARTY-NOTICES.md",
+      "mode": "120000",
+      "type": "blob",
+      "sha": "3e1dfa5fef9c6de6c1feb71f86570e6cba9cf18f",
+      "size": 28,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3e1dfa5fef9c6de6c1feb71f86570e6cba9cf18f"
+    },
+    {
+      "path": "crates/catchlight-cli/src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "1484756d36fb0d6776ff4213c85111822b46dd79",
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/trees/1484756d36fb0d6776ff4213c85111822b46dd79"
+    },
+    {
+      "path": "crates/catchlight-cli/src/clip.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fd83b4988ca99140c8fbf87db571cc1a14c72aca",
+      "size": 4287,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/fd83b4988ca99140c8fbf87db571cc1a14c72aca"
+    },
+    {
+      "path": "crates/catchlight-cli/src/diff.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4ed8f12fb6427e96f6209eff1588db7843b8e59",
+      "size": 547,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e4ed8f12fb6427e96f6209eff1588db7843b8e59"
+    },
+    {
+      "path": "crates/catchlight-cli/src/expression.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21501063d8d076e8604541209e09d67232cb2e3d",
+      "size": 9383,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/21501063d8d076e8604541209e09d67232cb2e3d"
+    },
+    {
+      "path": "crates/catchlight-cli/src/extension.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7d7031d9511a309ce2c74ccdf4e3f005a7929681",
+      "size": 15182,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/7d7031d9511a309ce2c74ccdf4e3f005a7929681"
+    },
+    {
+      "path": "crates/catchlight-cli/src/file.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2e9e433105c99b0f43c569c80d581c7bc29e455f",
+      "size": 10491,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/2e9e433105c99b0f43c569c80d581c7bc29e455f"
+    },
+    {
+      "path": "crates/catchlight-cli/src/fragment.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1b70552620902a998c80309c12625ea4b03b922c",
+      "size": 9980,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/1b70552620902a998c80309c12625ea4b03b922c"
+    },
+    {
+      "path": "crates/catchlight-cli/src/humanoid.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "84c7e7fcc45bf248e6c4803bdec00bbbcb443933",
+      "size": 16062,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/84c7e7fcc45bf248e6c4803bdec00bbbcb443933"
+    },
+    {
+      "path": "crates/catchlight-cli/src/lib.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c2af3d7d735c4e9f82e0b27f6110469a0e0c131a",
+      "size": 10224,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/c2af3d7d735c4e9f82e0b27f6110469a0e0c131a"
+    },
+    {
+      "path": "crates/catchlight-cli/src/main.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3d9be3b52716e78ff792f9c250b3d86544f4b5cf",
+      "size": 33717,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3d9be3b52716e78ff792f9c250b3d86544f4b5cf"
+    },
+    {
+      "path": "crates/catchlight-cli/src/migrate.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e0aaefb2344e36d91bd8b8e80d033cad169d28e1",
+      "size": 1866,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/e0aaefb2344e36d91bd8b8e80d033cad169d28e1"
+    },
+    {
+      "path": "crates/catchlight-cli/src/patch.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3cc41e1de5387d3e5d7b07cc8994aa7fd6bafc0e",
+      "size": 13944,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/3cc41e1de5387d3e5d7b07cc8994aa7fd6bafc0e"
+    },
+    {
+      "path": "crates/catchlight-cli/src/poses.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21e6b8d4b6b372cc46a1354b091d258a8bee7943",
+      "size": 12510,
+      "url": "https://api.github.com/repos/hyperlogue/catchlight/git/blobs/21e6b8d4b6b372cc46a1354b091d258a8bee7943"
+    },
+    {
+      "path": "crates/catchlight-cli/src/project.rs",
+      "mode": "100644",

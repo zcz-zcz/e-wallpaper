@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Lighthouse · 灯塔</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #03060f;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  /* 无 canvas 时的纯 CSS 兜底（静态夜景） */
+  #fallback {
+    position: fixed;
+    inset: 0;
+    display: none;
+    background:
+      radial-gradient(120% 70% at 50% 62%, rgba(255,225,170,0.10) 0%, rgba(20,40,80,0) 40%),
+      linear-gradient(180deg, #060a1f 0%, #0c1c3a 55%, #04101f 62%, #020812 100%);
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="fallback"></div>
+
+  <!--
+    Lighthouse · 灯塔背景（参照 codepen.io/cliffpyles/pen/01a1a313 的观感重制）
+    - 纯 Canvas 2D 单文件实现，零外部依赖，比 WebGL 更省电，适合长期做壁纸
+    - 夜空渐变 + 闪烁星点 + 月亮 + 海面反光 + 旋转扫射的灯塔光束 + 前景薄雾
+    - 无 info / stats UI
+    - 交互：监听 window 的 wallpapermousemove / wallpaperpause / wallpaperresume（壁纸层转发）
+  -->
+  <script>
+  (function () {
+    'use strict'
+
+    var canvas = document.getElementById('scene')
+    var fallback = document.getElementById('fallback')
+    var ctx = null
+    try { ctx = canvas.getContext('2d') } catch (e) { ctx = null }
+    if (!ctx) {
+      fallback.style.display = 'block'
+      canvas.style.display = 'none'
+      return
+    }
+
+    var W = 0, H = 0, dpr = 1
+    var horizonY = 0, lx = 0, ly = 0
+    var towerH = 0, baseHalfW = 0, topHalfW = 0, lanternH = 0, towerTopY = 0, lanternY = 0
+    var stars = []
+    var fog = []
+    var parallax = { x: 0, y: 0, tx: 0, ty: 0 }
+    var paused = false
+    var hidden = false
+    var simT = 1.2   // 初始略带倾角，避免一上来笔直朝天
+    var last = performance.now()
+    var lastRender = 0
+    var FPS = 30
+
+    function rnd(s) { var x = Math.sin(s * 127.13 + 0.7) * 43758.5453; return x - Math.floor(x) }
+
+    function buildStars() {
+      stars = []
+      var n = Math.min(220, Math.max(60, Math.round(W * H / 9000)))
+      for (var i = 0; i < n; i++) {
+        stars.push({
+          x: rnd(i + 1),
+          y: rnd(i + 7) * 0.92,          // 0..0.92 的天空高度比例
+          r: 0.5 + rnd(i + 13) * 1.4,
+          phase: rnd(i + 23) * 6.283,
+          speed: 0.6 + rnd(i + 31) * 1.8,
+          depth: 0.4 + rnd(i + 41) * 0.9  // 视差深度
+        })
+      }
+    }
+
+    function buildFog() {
+      fog = []
+      var n = 10
+      for (var i = 0; i < n; i++) {
+        fog.push({
+          x: rnd(i + 3) * W,
+          y: horizonY - 10 + rnd(i + 17) * 60,
+          r: 60 + rnd(i + 29) * 140,
+          vx: (rnd(i + 37) - 0.5) * 8,
+          a: 0.04 + rnd(i + 47) * 0.06
+        })
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      W = window.innerWidth
+      H = window.innerHeight
+      canvas.width = Math.max(2, Math.floor(W * dpr))
+      canvas.height = Math.max(2, Math.floor(H * dpr))
+      canvas.style.width = W + 'px'
+      canvas.style.height = H + 'px'
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      horizonY = Math.round(H * 0.62)
+      towerH = Math.max(90, Math.min(240, H * 0.20))
+      baseHalfW = Math.max(14, towerH * 0.10)
+      topHalfW = Math.max(8, towerH * 0.06)
+      lanternH = towerH * 0.12
+      towerTopY = horizonY - towerH
+      lx = W * 0.5
+      lanternY = towerTopY - lanternH * 0.5
+      ly = lanternY
+
+      buildStars()
+      buildFog()
+    }
+
+    function drawSky() {
+      var g = ctx.createLinearGradient(0, 0, 0, horizonY)
+      g.addColorStop(0, '#05081a')
+      g.addColorStop(0.55, '#0a1733')
+      g.addColorStop(1, '#16335c')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, W, horizonY + 1)
+
+      // 地平线暖光（灯塔散射）
+      var hg = ctx.createRadialGradient(lx, horizonY, 0, lx, horizonY, Math.max(W, H) * 0.5)
+      hg.addColorStop(0, 'rgba(255,224,170,0.16)')
+      hg.addColorStop(0.4, 'rgba(120,160,220,0.05)')
+      hg.addColorStop(1, 'rgba(120,160,220,0)')
+      ctx.fillStyle = hg
+      ctx.fillRect(0, 0, W, horizonY + 1)
+    }
+
+    function drawStars() {
+      ctx.save()
+      ctx.beginPath(); ctx.rect(0, 0, W, horizonY); ctx.clip()
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i]
+        var x = s.x * W + parallax.x * s.depth * 10
+        var y = s.y * (horizonY) + parallax.y * s.depth * 6
+        if (x < -4 || x > W + 4) continue
+        var tw = 0.45 + 0.55 * Math.sin(simT * s.speed + s.phase)
+        ctx.globalAlpha = Math.max(0, tw) * 0.9
+        ctx.fillStyle = '#dfeaff'
+        ctx.beginPath()
+        ctx.arc(x, y, s.r, 0, 6.2832)
+        ctx.fill()
+      }
+      ctx.restore()
+      ctx.globalAlpha = 1
+    }
+
+    function drawMoon() {
+      var mx = W * 0.80 + parallax.x * 6
+      var my = H * 0.20 + parallax.y * 4
+      var R = Math.max(22, Math.min(46, H * 0.05))
+      ctx.save()
+      var g = ctx.createRadialGradient(mx, my, 0, mx, my, R * 3)
+      g.addColorStop(0, 'rgba(200,220,255,0.30)')
+      g.addColorStop(1, 'rgba(200,220,255,0)')
+      ctx.fillStyle = g
+      ctx.beginPath(); ctx.arc(mx, my, R * 3, 0, 6.2832); ctx.fill()
+      ctx.fillStyle = '#e8f0ff'
+      ctx.beginPath(); ctx.arc(mx, my, R, 0, 6.2832); ctx.fill()
+      // 月面阴影
+      ctx.fillStyle = 'rgba(120,150,200,0.18)'
+      ctx.beginPath(); ctx.arc(mx + R * 0.35, my - R * 0.2, R * 0.7, 0, 6.2832); ctx.fill()
+      ctx.restore()
+    }
+
+    function wedge(ax, ay, dir, sp, L, stops) {
+      var dx1 = Math.sin(dir - sp), dy1 = -Math.cos(dir - sp)
+      var dx2 = Math.sin(dir + sp), dy2 = -Math.cos(dir + sp)
+      ctx.beginPath()
+      ctx.moveTo(ax, ay)
+      ctx.lineTo(ax + dx1 * L, ay + dy1 * L)
+      ctx.lineTo(ax + dx2 * L, ay + dy2 * L)
+      ctx.closePath()
+      var g = ctx.createRadialGradient(ax, ay, 0, ax, ay, L)
+      for (var i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1])
+      ctx.fillStyle = g
+      ctx.fill()
+    }
+
+    function drawOneBeam(ax, ay, dir, L, skyA, seaA) {
+      // 天空部分（光束扫过夜空）
+      ctx.save()
+      ctx.beginPath(); ctx.rect(0, 0, W, horizonY + 1); ctx.clip()
+      ctx.globalCompositeOperation = 'lighter'
+      wedge(ax, ay, dir, 0.11, L, [
+        [0, 'rgba(255,244,214,' + skyA.o1 + ')'],
+        [0.18, 'rgba(255,236,196,' + skyA.o2 + ')'],
+        [0.55, 'rgba(255,228,180,0.035)'],
+        [1, 'rgba(255,228,180,0)']
+      ])
+      wedge(ax, ay, dir, 0.04, L, [
+        [0, 'rgba(255,250,235,' + skyA.c1 + ')'],
+        [0.22, 'rgba(255,244,220,' + skyA.c2 + ')'],
+        [1, 'rgba(255,244,220,0)']
+      ])
+      ctx.restore()
+      // 海面部分（光束打到水面，整体调暗，像光照在海上的反光）
+      ctx.save()
+      ctx.beginPath(); ctx.rect(0, horizonY, W, H - horizonY); ctx.clip()
+      ctx.globalCompositeOperation = 'lighter'
+      wedge(ax, ay, dir, 0.11, L, [
+        [0, 'rgba(255,244,214,' + seaA.o1 + ')'],
+        [0.18, 'rgba(255,236,196,' + seaA.o2 + ')'],
+        [0.55, 'rgba(255,228,180,0.012)'],
+        [1, 'rgba(255,228,180,0)']
+      ])
+      wedge(ax, ay, dir, 0.04, L, [
+        [0, 'rgba(255,250,235,' + seaA.c1 + ')'],
+        [0.22, 'rgba(255,244,220,' + seaA.c2 + ')'],
+        [1, 'rgba(255,244,220,0)']
+      ])
+      ctx.restore()
+    }
+
+    function drawBeam() {
+      var ax = lx + parallax.x * 0.4
+      var ay = ly + parallax.y * 0.25
+      var dir = simT * 0.35                    // 连续旋转（约 18s 一圈）
+      var L = Math.hypot(W, H) * 1.3
+      // 对称双束：旋转透镜通常射出两道相反光束，更像真实灯塔
+      var skyA = { o1: 0.24, o2: 0.11, c1: 0.42, c2: 0.17 }
+      var seaA = { o1: 0.10, o2: 0.05, c1: 0.17, c2: 0.07 }
+      drawOneBeam(ax, ay, dir, L, skyA, seaA)
+      drawOneBeam(ax, ay, dir + Math.PI, L, skyA, seaA)
+      ctx.globalCompositeOperation = 'source-over'
+    }
+
+    function drawSea() {
+      var g = ctx.createLinearGradient(0, horizonY, 0, H)
+      g.addColorStop(0, '#0a1a30')
+      g.addColorStop(1, '#02060e')
+      ctx.fillStyle = g
+      ctx.fillRect(0, horizonY, W, H - horizonY)
+
+      // 海面微光横纹
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      for (var i = 0; i < 5; i++) {
+        var yy = horizonY + (H - horizonY) * (0.12 + i * 0.18)
+        var a = 0.03 + 0.02 * Math.sin(simT * 0.8 + i)
+        ctx.strokeStyle = 'rgba(150,190,240,' + a + ')'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        for (var x = 0; x <= W; x += 12) {
+          var yo = Math.sin(x * 0.02 + simT * 0.6 + i) * 1.5
+          if (x === 0) ctx.moveTo(x, yy + yo); else ctx.lineTo(x, yy + yo)
+        }
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+
+    function drawReflection(downFactor) {
+      ctx.save()
+      ctx.beginPath(); ctx.rect(0, horizonY, W, H - horizonY); ctx.clip()
+      ctx.globalCompositeOperation = 'lighter'
+      var rw = baseHalfW * 1.8
+      var pulse = (0.10 + 0.06 * Math.sin(simT * 1.3)) * downFactor
+      if (pulse <= 0.001) { ctx.restore(); ctx.globalCompositeOperation = 'source-over'; return }
+      var g = ctx.createLinearGradient(0, horizonY, 0, H)
+      g.addColorStop(0, 'rgba(255,228,170,' + pulse + ')')
+      g.addColorStop(0.5, 'rgba(255,220,160,' + (pulse * 0.3) + ')')
+      g.addColorStop(1, 'rgba(255,220,160,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(lx - rw, horizonY, rw * 2, H - horizonY)
+      // 涟漪亮点
+      for (var i = 0; i < 4; i++) {
+        var yy = horizonY + (H - horizonY) * (0.2 + i * 0.22)
+        var wob = Math.sin(simT * 1.1 + i * 1.7) * (rw * 0.3)
+        ctx.fillStyle = 'rgba(255,235,190,' + ((0.10 - i * 0.02) * downFactor) + ')'
+        ctx.fillRect(lx - rw * 0.5 + wob, yy, rw, 1.5)
+      }
+      ctx.restore()
+      ctx.globalCompositeOperation = 'source-over'
+    }
+
+    function drawLighthouse() {
+      var dark = '#04070e'
+      // 礁石基座
+      ctx.fillStyle = dark
+      ctx.beginPath()
+      ctx.moveTo(lx - baseHalfW * 2.4, horizonY + 4)
+      ctx.quadraticCurveTo(lx - baseHalfW * 1.2, horizonY - towerH * 0.06, lx - baseHalfW, horizonY)
+      ctx.lineTo(lx + baseHalfW, horizonY)
+      ctx.quadraticCurveTo(lx + baseHalfW * 1.2, horizonY - towerH * 0.06, lx + baseHalfW * 2.4, horizonY + 4)
+      ctx.closePath()
+      ctx.fill()
+
+      // 塔身（梯形）
+      ctx.beginPath()
+      ctx.moveTo(lx - baseHalfW, horizonY)
+      ctx.lineTo(lx - topHalfW, towerTopY)
+      ctx.lineTo(lx + topHalfW, towerTopY)
+      ctx.lineTo(lx + baseHalfW, horizonY)
+      ctx.closePath()
+      ctx.fill()
+
+      // 几道横向条纹（红白灯塔意象，压暗处理）
+      ctx.fillStyle = 'rgba(120,40,40,0.5)'
+      for (var b = 0; b < 3; b++) {
+        var f0 = 0.25 + b * 0.26, f1 = f0 + 0.12
+        var y0 = horizonY - towerH * f0, y1 = horizonY - towerH * f1
+        var w0 = baseHalfW + (topHalfW - baseHalfW) * f0
+        var w1 = baseHalfW + (topHalfW - baseHalfW) * f1
+        ctx.beginPath()
+        ctx.moveTo(lx - w0, y0); ctx.lineTo(lx + w0, y0)
+        ctx.lineTo(lx + w1, y1); ctx.lineTo(lx - w1, y1)
+        ctx.closePath(); ctx.fill()
+      }
+
+      // 观景台
+      ctx.fillStyle = dark
+      ctx.fillRect(lx - topHalfW * 1.4, towerTopY - 5, topHalfW * 2.8, 9)
+
+      // 灯室
+      var lw = topHalfW * 1.1
+      ctx.fillStyle = dark
+      ctx.fillRect(lx - lw, towerTopY - lanternH, lw * 2, lanternH)
+      // 屋顶
+      ctx.beginPath()
+      ctx.moveTo(lx - lw * 1.25, towerTopY - lanternH)
+      ctx.lineTo(lx + lw * 1.25, towerTopY - lanternH)
+      ctx.lineTo(lx, towerTopY - lanternH - towerH * 0.10)
+      ctx.closePath()
+      ctx.fill()
+
+      // 灯室发光窗 + 光晕
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      var halo = ctx.createRadialGradient(lx, lanternY, 0, lx, lanternY, Math.max(W, H) * 0.16)
+      halo.addColorStop(0, 'rgba(255,240,205,0.55)')
+      halo.addColorStop(0.4, 'rgba(255,225,170,0.14)')
+      halo.addColorStop(1, 'rgba(255,225,170,0)')
+      ctx.fillStyle = halo
+      ctx.beginPath(); ctx.arc(lx, lanternY, Math.max(W, H) * 0.16, 0, 6.2832); ctx.fill()
+      var winG = ctx.createLinearGradient(0, lanternY - lanternH * 0.4, 0, lanternY + lanternH * 0.4)
+      winG.addColorStop(0, 'rgba(255,250,230,0.95)')
+      winG.addColorStop(1, 'rgba(255,220,160,0.7)')
+      ctx.fillStyle = winG
+      ctx.fillRect(lx - lw * 0.55, lanternY - lanternH * 0.4, lw * 1.1, lanternH * 0.8)
+      ctx.restore()
+      ctx.globalCompositeOperation = 'source-over'
+    }
+
+    function drawFog() {
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      for (var i = 0; i < fog.length; i++) {
+        var f = fog[i]
+        var g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r)
+        g.addColorStop(0, 'rgba(170,200,240,' + f.a + ')')
+        g.addColorStop(1, 'rgba(170,200,240,0)')
+        ctx.fillStyle = g
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill()
+      }
+      ctx.restore()
+      ctx.globalCompositeOperation = 'source-over'
+    }
+
+    function drawVignette() {
+      var g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75)
+      g.addColorStop(0, 'rgba(0,0,0,0)')
+      g.addColorStop(1, 'rgba(0,0,0,0.45)')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, W, H)
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H)
+      drawSky()
+      drawStars()
+      drawMoon()
+      drawBeam()
+      drawSea()
+      // 光束朝下（cos(dir)<0）时海面反光最强
+      var downFactor = Math.max(0, -Math.cos(simT * 0.35))
+      drawReflection(downFactor)
+      drawLighthouse()
+      drawFog()
+      drawVignette()
+    }
+
+    function frame(now) {
+      requestAnimationFrame(frame)
+      var dt = (now - last) / 1000
+      last = now
+      if (dt > 0.1) dt = 0.1
+      if (paused || hidden) return
+
+      simT += dt
+      // 视差平滑
+      parallax.x += (parallax.tx - parallax.x) * 0.05
+      parallax.y += (parallax.ty - parallax.y) * 0.05
+      // 雾漂移
+      for (var i = 0; i < fog.length; i++) {
+        fog[i].x += fog[i].vx * dt
+        if (fog[i].x - fog[i].r > W) fog[i].x = -fog[i].r
+        if (fog[i].x + fog[i].r < 0) fog[i].x = W + fog[i].r
+      }
+
+      if (now - lastRender < 1000 / FPS) return
+      lastRender = now
+      render()
+    }
+
+    // ---------- 交互 ----------
+    function onMove(e) {
+      var d = (e && e.detail) || {}
+      if (d.x == null || d.y == null) return
+      parallax.tx = (d.x / window.innerWidth) * 2 - 1
+      parallax.ty = -((d.y / window.innerHeight) * 2 - 1)
+    }
+    window.addEventListener('wallpapermousemove', onMove)
+    window.addEventListener('wallpaperpause', function () { paused = true })
+    window.addEventListener('wallpaperresume', function () { paused = false; last = performance.now() })
+    window.addEventListener('mousemove', function (e) {
+      parallax.tx = (e.clientX / window.innerWidth) * 2 - 1
+      parallax.ty = -((e.clientY / window.innerHeight) * 2 - 1)
+    })
+    document.addEventListener('visibilitychange', function () {
+      hidden = document.hidden
+      if (!hidden) last = performance.now()
+    })
+
+    window.addEventListener('resize', resize)
+    resize()
+    requestAnimationFrame(frame)
+  })()
+  </script>
+</body>
+</html>
